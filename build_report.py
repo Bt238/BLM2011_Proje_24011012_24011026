@@ -1092,12 +1092,12 @@ def build_html(df, prep, desc_df, cov_df, corr_df, ver_df, results, paths: dict[
       <tr>
         <td><b>{html.escape(STUDENT_1_NAME)}</b> ({html.escape(STUDENT_1_ID)})</td>
         <td style="text-align:center;">%50</td>
-        <td>Veri seti seçimi ve ön işleme, betimsel istatistikler, T1-T3 testlerinin elle formül kodlaması, rapor ve video sunumu.</td>
+        <td>Veri görselleştirmeleri, T4-T5 testleri ve kütüphane doğrulamaları, PokéStat Lab arayüzü, rapor düzenleme ve video sunumu.</td>
       </tr>
       <tr>
         <td><b>{html.escape(STUDENT_2_NAME)}</b> ({html.escape(STUDENT_2_ID)})</td>
         <td style="text-align:center;">%50</td>
-        <td>Veri görselleştirmeleri, T4-T5 testleri ve kütüphane doğrulamaları, PokéStat Lab arayüzü, rapor düzenleme ve video sunumu.</td>
+        <td>Veri seti seçimi ve ön işleme, betimsel istatistikler, T1-T3 hipotez testlerinin elle formül kodlaması, rapor ve video sunumu.</td>
       </tr>
     </tbody>
   </table>
