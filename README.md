@@ -22,24 +22,8 @@
    ```bash
    python -m streamlit run app.py --server.headless false
    ```
-   Tarayıcı otomatik olarak `http://localhost:8501` adresinde açılır. *(Pokédex kartındaki resmi çizimler — 48 Mega ve tüm alternatif formlar dahil 800/800 — internet bağlantısıyla PokéAPI CDN üzerinden yüklenir.)*
+   Tarayıcı otomatik olarak `http://localhost:8501` adresinde açılır.
 
-## Streamlit Community Cloud Deploy Ayarları
-- **Repository:** Sadece `BLM2011_Proje/` klasörünün içeriğini barındıran GitHub deposu
-- **Main file path:** `app.py`
-- **Python version (Advanced settings):** `3.12` veya `3.13`
-
-## Komut Satırından Doğrulama ve Rapor Üretimi
-
-- **Elle formül vs. kütüphane doğrulamasını terminalde görmek için:**
-  ```bash
-  python stats_core.py
-  ```
-- **Tüm grafikleri, HTML raporu ve PDF raporu yeniden üretmek için:**
-  ```bash
-  python build_report.py
-  ```
-  *(Öncesinde `build_report.py` başındaki `STUDENT_1_NAME`, `STUDENT_1_ID`, `STUDENT_2_NAME`, `STUDENT_2_ID` ve katkı tablosu alanlarını kendi bilgilerinizle güncelleyin.)*
 
 ## Klasör Yapısı
 
