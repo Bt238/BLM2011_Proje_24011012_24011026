@@ -38,7 +38,6 @@ BLM2011_Proje/
 ├── stats_core.py                    # Ön işleme, betimsel istatistikler, 5 hipotez testi ve doğrulama
 ├── charts.py                        # Histogram, boxplot, kategorik, kovaryans ve teorik dağılım grafikleri
 ├── app.py                           # Streamlit web arayüzü (6 sekme: PokéStat Lab + Proje Ekibi)
-├── build_report.py                  # Grafik + HTML + Chrome headless PDF derleyici
 ├── requirements.txt
 └── README.md
 ```
