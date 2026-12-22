@@ -1,8 +1,9 @@
 """
-BLM2011 Proje Raporu Derleyicisi
-1. Tüm yüksek çözünürlüklü PNG grafikleri assets/ klasörüne üretir.
-2. Tüm PDF gereksinimlerini içeren akademik HTML raporunu oluşturur.
-3. Google Chrome headless moduyla report/BLM2011_Proje_Raporu.pdf dosyasını basar.
+BLM2011 Proje Raporu Derleyicisi (Klasik Akademik Word / Times New Roman Şablonu)
+Bilgehan Taşdelen'in BLM2642 Optimizasyon Ödevi rapor biçimiyle birebir uyumludur:
+- Beyaz zemin, Times New Roman, siyah-beyaz düz çerçeveli tablolar, girintili paragraflar
+- Kapakta YTÜ logosu (assets/ytu_logo.png)
+- Chrome headless ile report/BLM2011_Proje_Raporu.pdf üretimi
 """
 
 from __future__ import annotations
@@ -40,25 +41,29 @@ ASSETS = ROOT / "assets"
 REPORT_DIR = ROOT / "report"
 HTML_PATH = REPORT_DIR / "BLM2011_Proje_Raporu.html"
 PDF_PATH = REPORT_DIR / "BLM2011_Proje_Raporu.pdf"
+YTU_LOGO_PATH = ASSETS / "ytu_logo.png"
 CHROME_PATH = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 
-# === BURAYI TESLİM ÖNCESİ KENDİ BİLGİLERİNİZLE GÜNCELLEYİN ===
+# Grup üyeleri ve bağlantılar
 STUDENT_1_NAME = "Bilgehan Taşdelen"
 STUDENT_1_ID = "24011012"
 STUDENT_2_NAME = "Yağmur Cüre"
 STUDENT_2_ID = "24011026"
+GITHUB_URL = "https://github.com/Bt238/BLM2011_Proje_24011012_24011026"
+# Canlı Streamlit Cloud linki:
+LIVE_APP_URL = "https://blm2011proje2401101224011026-hsvli6zkregsaog2xrspck.streamlit.app/"
+
+
+def fmt_num(val: float, decimals: int = 3) -> str:
+    return f"{val:.{decimals}f}"
 
 
 def fmt_p(p: float) -> str:
     if p == 0.0:
-        return "< 1×10⁻³⁰⁰"
+        return "< 1e-300"
     if p < 1e-4:
         return f"{p:.2e}"
-    return f"{p:.4f}".replace(".", ",")
-
-
-def fmt_tr(val: float, decimals: int = 3) -> str:
-    return f"{val:.{decimals}f}".replace(".", ",")
+    return f"{p:.4f}"
 
 
 def save_fig(fig: plt.Figure, name: str) -> str:
@@ -69,562 +74,769 @@ def save_fig(fig: plt.Figure, name: str) -> str:
 
 
 def generate_all_assets(df, results) -> dict[str, str]:
+    """Klasik rapor stiline uygun (ince siyah çerçeveli, noktalı ızgaralı, serif) PNG grafikler üretir."""
     ASSETS.mkdir(parents=True, exist_ok=True)
     paths: dict[str, str] = {}
 
-    paths["hist_grid"] = save_fig(plot_all_histograms_grid(df), "hist_grid.png")
-    paths["boxplots"] = save_fig(plot_all_boxplots(df), "boxplots_all.png")
-    paths["categorical"] = save_fig(plot_categorical_overview(df), "categorical_overview.png")
-    cov = compute_covariance_matrix(df)
-    corr = compute_correlation_matrix(df)
-    paths["cov_corr"] = save_fig(plot_covariance_and_correlation(cov, corr), "cov_corr_heatmap.png")
+    classic_rc = {
+        "font.family": "DejaVu Serif",
+        "axes.facecolor": "#FFFFFF",
+        "figure.facecolor": "#FFFFFF",
+        "axes.edgecolor": "#333333",
+        "axes.linewidth": 0.8,
+        "axes.grid": True,
+        "grid.color": "#CCCCCC",
+        "grid.linestyle": ":",
+        "grid.linewidth": 0.65,
+        "grid.alpha": 0.85,
+        "axes.titleweight": "bold",
+        "axes.titlesize": 10.8,
+        "axes.labelsize": 9.5,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "legend.frameon": True,
+        "legend.edgecolor": "#888888",
+        "legend.facecolor": "#FFFFFF",
+    }
 
-    for r in results:
-        paths[f"{r.test_id}_ctx"] = save_fig(plot_test_context(df, r.test_id), f"{r.test_id}_context.png")
-        paths[f"{r.test_id}_dist"] = save_fig(plot_theoretical_distribution(r, alpha=0.05), f"{r.test_id}_dist_005.png")
+    with plt.rc_context(classic_rc):
+        paths["hist_grid"] = save_fig(plot_all_histograms_grid(df), "hist_grid.png")
+        paths["boxplots"] = save_fig(plot_all_boxplots(df), "boxplots_all.png")
+        paths["categorical"] = save_fig(plot_categorical_overview(df), "categorical_overview.png")
+        cov = compute_covariance_matrix(df)
+        corr = compute_correlation_matrix(df)
+        paths["cov_corr"] = save_fig(plot_covariance_and_correlation(cov, corr), "cov_corr_heatmap.png")
 
-    # α duyarlılık şeridi için T2 ve T4 (0.01, 0.05, 0.10)
-    for r in (results[1], results[3]):
-        for a in ALPHA_LEVELS:
-            tag = f"{int(a * 100):02d}"
-            paths[f"{r.test_id}_a{tag}"] = save_fig(plot_theoretical_distribution(r, alpha=a), f"{r.test_id}_alpha_{tag}.png")
+        for r in results:
+            paths[f"{r.test_id}_ctx"] = save_fig(plot_test_context(df, r.test_id), f"{r.test_id}_context.png")
+            paths[f"{r.test_id}_dist"] = save_fig(plot_theoretical_distribution(r, alpha=0.05), f"{r.test_id}_dist_005.png")
+
+        for r in (results[1], results[3]):
+            for a in ALPHA_LEVELS:
+                tag = f"{int(a * 100):02d}"
+                paths[f"{r.test_id}_a{tag}"] = save_fig(plot_theoretical_distribution(r, alpha=a), f"{r.test_id}_alpha_{tag}.png")
 
     return paths
 
 
-def build_formula_html(test_id: str) -> str:
+def build_formula_text(test_id: str) -> str:
     formulas = {
-        "T1": "t = (x̄ − μ₀) / (s / √n), &nbsp;&nbsp; df = n − 1",
-        "T2": "z = (p̂ − p₀) / √[ p₀ · (1 − p₀) / n ]",
-        "T3": "t = (x̄₁ − x̄₂) / √( s₁²/n₁ + s₂²/n₂ ), &nbsp;&nbsp; df = Welch–Satterthwaite",
-        "T4": "dᵢ = x₁ᵢ − x₂ᵢ, &nbsp;&nbsp; t = (d̄ − 0) / (s<sub>d</sub> / √n), &nbsp;&nbsp; df = n − 1",
-        "T5": "z = (p̂₁ − p̂₂) / √[ p̂<sub>p</sub>(1 − p̂<sub>p</sub>)(1/n₁ + 1/n₂) ], &nbsp;&nbsp; p̂<sub>p</sub> = (x₁+x₂)/(n₁+n₂)",
+        "T1": "t = (x̄ - μ<sub>0</sub>) / (s / √n), &nbsp;&nbsp; df = n - 1",
+        "T2": "z = (p̂ - p<sub>0</sub>) / √[p<sub>0</sub> (1 - p<sub>0</sub>) / n]",
+        "T3": "t = (x̄<sub>1</sub> - x̄<sub>2</sub>) / √(s<sub>1</sub><sup>2</sup>/n<sub>1</sub> + s<sub>2</sub><sup>2</sup>/n<sub>2</sub>), &nbsp;&nbsp; df = Welch-Satterthwaite",
+        "T4": "d<sub>i</sub> = x<sub>1i</sub> - x<sub>2i</sub>, &nbsp;&nbsp; t = (d̄ - 0) / (s<sub>d</sub> / √n), &nbsp;&nbsp; df = n - 1",
+        "T5": "z = (p̂<sub>1</sub> - p̂<sub>2</sub>) / √[p̂<sub>p</sub>(1 - p̂<sub>p</sub>)(1/n<sub>1</sub> + 1/n<sub>2</sub>)], &nbsp;&nbsp; p̂<sub>p</sub> = (x<sub>1</sub> + x<sub>2</sub>) / (n<sub>1</sub> + n<sub>2</sub>)",
     }
-    return f'<div class="formula">{formulas[test_id]}</div>'
+    return f'<p class="formula">{formulas[test_id]}</p>'
 
 
-def build_calc_details_html(r) -> str:
+def build_calc_line(r) -> str:
     s = r.summary_stats
     if r.test_id == "T1":
         return (
-            f"n = {s['n']}, x̄ = {fmt_tr(s['x_bar'], 3)}, μ₀ = {s['mu0']:g}, "
-            f"s² = {fmt_tr(s['s2'], 3)}, s = {fmt_tr(s['s'], 3)}, SE = {fmt_tr(s['se'], 4)}, df = {s['df']} "
-            f"→ <b>t = {fmt_tr(r.test_stat_manual, 4)}</b> | %95 GA: [{fmt_tr(s['ci95_lo'], 2)}, {fmt_tr(s['ci95_hi'], 2)}]"
+            f"n = {s['n']}, x̄ = {fmt_num(s['x_bar'], 3)}, μ<sub>0</sub> = {s['mu0']:g}, "
+            f"s<sup>2</sup> = {fmt_num(s['s2'], 3)}, s = {fmt_num(s['s'], 3)}, "
+            f"SE = {fmt_num(s['se'], 4)}, df = {s['df']} sonucunda <b>t = {fmt_num(r.test_stat_manual, 4)}</b> "
+            f"ve %95 güven aralığı [{fmt_num(s['ci95_lo'], 2)}, {fmt_num(s['ci95_hi'], 2)}] olarak bulunmuştur."
         )
     if r.test_id == "T2":
         return (
-            f"n = {s['n']}, x = {s['x']}, p̂ = {fmt_tr(s['p_hat'], 5)} (%{fmt_tr(s['p_hat']*100, 2)}), p₀ = {fmt_tr(s['p0'], 2)}, "
-            f"SE₀ = {fmt_tr(s['se0'], 5)} → <b>z = {fmt_tr(r.test_stat_manual, 4)}</b>"
+            f"n = {s['n']}, x = {s['x']}, p̂ = {fmt_num(s['p_hat'], 5)} (%{fmt_num(s['p_hat']*100, 3)}), "
+            f"p<sub>0</sub> = {fmt_num(s['p0'], 2)}, SE<sub>0</sub> = {fmt_num(s['se0'], 5)} sonucunda "
+            f"<b>z = {fmt_num(r.test_stat_manual, 4)}</b> olarak hesaplanmıştır."
         )
     if r.test_id == "T3":
         return (
-            f"n₁ = {s['n1']}, x̄₁ = {fmt_tr(s['m1'], 2)}, s₁ = {fmt_tr(s['s1'], 2)} | "
-            f"n₂ = {s['n2']}, x̄₂ = {fmt_tr(s['m2'], 2)}, s₂ = {fmt_tr(s['s2'], 2)} | "
-            f"SE = {fmt_tr(s['se'], 4)}, df = {fmt_tr(s['df'], 2)}, Cohen’s d = {fmt_tr(s['cohens_d'], 2)} "
-            f"→ <b>t = {fmt_tr(r.test_stat_manual, 4)}</b>"
+            f"n<sub>1</sub> = {s['n1']}, x̄<sub>1</sub> = {fmt_num(s['m1'], 2)}, s<sub>1</sub> = {fmt_num(s['s1'], 2)}; "
+            f"n<sub>2</sub> = {s['n2']}, x̄<sub>2</sub> = {fmt_num(s['m2'], 2)}, s<sub>2</sub> = {fmt_num(s['s2'], 2)}; "
+            f"SE = {fmt_num(s['se'], 4)}, df = {fmt_num(s['df'], 2)}, Cohen's d = {fmt_num(s['cohens_d'], 2)} "
+            f"sonucunda <b>t = {fmt_num(r.test_stat_manual, 4)}</b> elde edilmiştir."
         )
     if r.test_id == "T4":
         return (
-            f"n = {s['n']}, x̄<sub>Def</sub> = {fmt_tr(s['mean1'], 2)}, x̄<sub>Sp.Def</sub> = {fmt_tr(s['mean2'], 2)}, "
-            f"d̄ = {fmt_tr(s['d_bar'], 3)}, s<sub>d</sub> = {fmt_tr(s['s_d'], 3)}, SE<sub>d</sub> = {fmt_tr(s['se_d'], 4)}, "
-            f"df = {s['df']}, r = {fmt_tr(s['corr_r'], 3)} → <b>t = {fmt_tr(r.test_stat_manual, 4)}</b>"
+            f"n = {s['n']}, x̄<sub>Defense</sub> = {fmt_num(s['mean1'], 2)}, x̄<sub>Sp.Def</sub> = {fmt_num(s['mean2'], 2)}, "
+            f"d̄ = {fmt_num(s['d_bar'], 3)}, s<sub>d</sub> = {fmt_num(s['s_d'], 3)}, "
+            f"SE<sub>d</sub> = {fmt_num(s['se_d'], 4)}, df = {s['df']}, r = {fmt_num(s['corr_r'], 3)} "
+            f"sonucunda <b>t = {fmt_num(r.test_stat_manual, 4)}</b> bulunmuştur."
         )
     return (
-        f"n₁ = {s['n1']}, x₁ = {s['x1']} (p̂₁ = {fmt_tr(s['p1_hat'], 4)}) | "
-        f"n₂ = {s['n2']}, x₂ = {s['x2']} (p̂₂ = {fmt_tr(s['p2_hat'], 4)}) | "
-        f"p̂<sub>p</sub> = {fmt_tr(s['p_pool'], 4)}, SE<sub>p</sub> = {fmt_tr(s['se_pool'], 5)} "
-        f"→ <b>z = {fmt_tr(r.test_stat_manual, 4)}</b>"
+        f"n<sub>1</sub> = {s['n1']}, x<sub>1</sub> = {s['x1']} (p̂<sub>1</sub> = {fmt_num(s['p1_hat'], 4)}); "
+        f"n<sub>2</sub> = {s['n2']}, x<sub>2</sub> = {s['x2']} (p̂<sub>2</sub> = {fmt_num(s['p2_hat'], 4)}); "
+        f"p̂<sub>p</sub> = {fmt_num(s['p_pool'], 4)}, SE<sub>p</sub> = {fmt_num(s['se_pool'], 5)} "
+        f"sonucunda <b>z = {fmt_num(r.test_stat_manual, 4)}</b> olarak hesaplanmıştır."
     )
 
 
-def render_test_section(r, paths: dict[str, str]) -> str:
-    sym = "t" if r.distribution == "t" else "z"
-    a05 = next(row for row in r.alpha_decisions if abs(row["alpha"] - 0.05) < 1e-9)
-    dec_class = "badge-reject" if a05["reject_by_p"] else "badge-keep"
+def _normalize_dots(text: str) -> str:
+    """Metindeki ondalık virgül kullanımını eski rapordaki nokta stiline (0.05 gibi) uyarlar."""
+    return (
+        text.replace("0,01", "0.01")
+        .replace("0,05", "0.05")
+        .replace("0,10", "0.10")
+        .replace("0,001", "0.001")
+        .replace("%8,13", "%8.125")
+        .replace("%8,12", "%8.125")
+        .replace("%8.12)", "%8.125)")
+        .replace("—", "-")
+    )
 
-    assump_rows = "".join(
-        f"<tr><td>{html.escape(a['Varsayım'])}</td><td><b>{html.escape(a['Sonuç'])}</b></td><td>{html.escape(a['Açıklama'])}</td></tr>"
+
+def render_test_section(r, idx: int, paths: dict[str, str]) -> str:
+    sym = "t" if r.distribution == "t" else "z"
+    assump_items = "".join(
+        f"<li><b>{html.escape(a['Varsayım'])} ({html.escape(a['Sonuç'])}):</b> {html.escape(_normalize_dots(a['Açıklama']))}</li>"
         for a in r.assumptions
     )
     alpha_rows = "".join(
-        f"<tr><td><b>α = {fmt_tr(row['alpha'], 2)}</b></td><td>{html.escape(row['crit_text'])}</td>"
-        f"<td>{html.escape(row['region_text'])}</td><td>{fmt_p(r.p_value_manual)}</td>"
+        f"<tr>"
+        f"<td>{fmt_num(row['alpha'], 2)}</td>"
+        f"<td>{html.escape(row['crit_text'])}</td>"
+        f"<td>{html.escape(row['region_text'])}</td>"
+        f"<td>{fmt_p(r.p_value_manual)}</td>"
         f"<td>{'Red' if row['reject_by_crit'] else 'Reddedilemez'}</td>"
         f"<td>{'Red' if row['reject_by_p'] else 'Reddedilemez'}</td>"
-        f"<td class=\"{'txt-reject' if row['reject_by_p'] else 'txt-keep'}\"><b>{row['decision']}</b></td></tr>"
+        f"<td><b>{html.escape(row['decision'])}</b></td>"
+        f"</tr>"
         for row in r.alpha_decisions
     )
 
+    page_cls = "test-section"
     return f"""
-    <div class="test-card page-break-before">
-      <div class="test-header">
-        <div>
-          <span class="test-id">{r.test_id}</span>
-          <span class="test-title">{html.escape(r.short_name)} — {html.escape(r.title)}</span>
-        </div>
-        <span class="badge {dec_class}">α = 0,05: {a05['decision']}</span>
-      </div>
+    <section class="{page_cls}">
+      <h3>4.{idx} {r.test_id}: {html.escape(r.short_name)} ({html.escape(r.title)})</h3>
 
-      <table class="kv-table">
-        <tr><th>1. Araştırma Sorusu</th><td>{html.escape(r.research_question)}</td></tr>
-        <tr><th>2. Hipotezler</th><td><b>{html.escape(r.h0)}</b> &nbsp;&nbsp;|&nbsp;&nbsp; <b>{html.escape(r.h1)}</b></td></tr>
-        <tr><th>3. Test Yönü</th><td>{html.escape(r.tail_label)}</td></tr>
-        <tr><th>4. Test Seçimi ve Gerekçesi</th><td>{html.escape(r.justification)}</td></tr>
-      </table>
+      <ul class="tight-list">
+        <li><b>Araştırma Sorusu:</b> {html.escape(_normalize_dots(r.research_question))}</li>
+        <li><b>Hipotezler:</b> {html.escape(_normalize_dots(r.h0))} &nbsp; ve &nbsp; {html.escape(_normalize_dots(r.h1))}</li>
+        <li><b>Test Yönü:</b> {html.escape(r.tail_label)}</li>
+        <li><b>Test Seçimi ve Gerekçesi:</b> {html.escape(_normalize_dots(r.justification))}</li>
+      </ul>
 
-      <h4>5. Varsayımların İncelenmesi</h4>
-      <table class="data-table compact">
-        <thead><tr><th style="width:24%">Varsayım</th><th style="width:18%">Durum</th><th>Değerlendirme</th></tr></thead>
-        <tbody>{assump_rows}</tbody>
-      </table>
+      <p class="subhead">Varsayımların İncelenmesi:</p>
+      <ul class="tight-list">{assump_items}</ul>
 
-      <h4>6–7. Anlamlılık Düzeyi, Formül ve Hesaplama (Elle Kodlama + Kütüphane Doğrulaması)</h4>
-      <p class="small">Testler <b>α ∈ {{0,01; 0,05; 0,10}}</b> düzeylerinde ayrı ayrı değerlendirilmiştir; ana grafikler α = 0,05 için gösterilmiştir.</p>
-      {build_formula_html(r.test_id)}
-      <p class="calc-line">{build_calc_details_html(r)}</p>
-      <div class="verify-box">
-        <b>Doğrulama ({html.escape(r.lib_name)}):</b>
-        Elle {sym} = <b>{fmt_tr(r.test_stat_manual, 4)}</b> | Kütüphane {sym} = <b>{fmt_tr(r.test_stat_lib, 4)}</b> |
-        |Δ{sym}| = {abs(r.test_stat_manual - r.test_stat_lib):.2e} | p = <b>{fmt_p(r.p_value_manual)}</b>.
-        <br><span class="muted">{html.escape(r.lib_note)}</span>
-      </div>
+      <p class="subhead">Anlamlılık Düzeyi, Formül ve Hesaplama:</p>
+      <p class="body">
+        Bu test α = 0.01, α = 0.05 ve α = 0.10 anlamlılık düzeylerinde değerlendirilmiş olup ana dağılım grafiği
+        α = 0.05 için çizdirilmiştir. Kullanılan test istatistiği formülü aşağıdadır:
+      </p>
+      {build_formula_text(r.test_id)}
+      <p class="body">{build_calc_line(r)}</p>
+      <p class="body">
+        Hazır kütüphane doğrulaması (<b>{html.escape(r.lib_name)}</b>) ile elde edilen değerler
+        {sym} = {fmt_num(r.test_stat_lib, 4)} ve p = {fmt_p(r.p_value_lib)} şeklindedir
+        (elle hesaplama ile mutlak fark: |Δ{sym}| = {abs(r.test_stat_manual - r.test_stat_lib):.2e}).
+        {html.escape(_normalize_dots(r.lib_note))}
+      </p>
 
-      <h4>8–10. Kritik Değerler, Ret Bölgeleri, p-değeri ve İki Yöntemli Karar</h4>
-      <table class="data-table compact center-cells">
+      <p class="subhead">Kritik Değerler, Ret Bölgeleri, p-Değeri ve İstatistiksel Karar Tablosu:</p>
+      <table class="classic-table compact">
         <thead>
-          <tr><th>α</th><th>Kritik Değer</th><th>Ret Bölgesi</th><th>p-değeri</th><th>Kritik Yöntem</th><th>p-değeri Yöntemi</th><th>Sonuç</th></tr>
+          <tr>
+            <th>α</th>
+            <th>Kritik Değer</th>
+            <th>Ret Bölgesi</th>
+            <th>p-Değeri</th>
+            <th>Kritik Değer Yöntemi</th>
+            <th>p-Değeri Yöntemi</th>
+            <th>Karar</th>
+          </tr>
         </thead>
         <tbody>{alpha_rows}</tbody>
       </table>
 
-      <div class="fig-row">
-        <figure style="flex:0.88">
-          <img src="{paths[f'{r.test_id}_ctx']}" alt="{r.test_id} bağlam grafiği">
-          <figcaption>Şekil: {r.test_id} veri dağılımı ve grup/referans kıyaslaması.</figcaption>
+      <div class="fig-pair">
+        <figure>
+          <img src="{paths[f'{r.test_id}_ctx']}" alt="{r.test_id} veri grafiği">
+          <figcaption>{r.test_id} Veri ve Referans/Grup Karşılaştırması</figcaption>
         </figure>
-        <figure style="flex:1.12">
-          <img src="{paths[f'{r.test_id}_dist']}" alt="{r.test_id} teorik dağılım">
-          <figcaption>Şekil: {r.test_id} teorik {sym}-dağılımı (α = 0,05 ret bölgesi, test istatistiği ve p-değeri alanı).</figcaption>
+        <figure>
+          <img src="{paths[f'{r.test_id}_dist']}" alt="{r.test_id} teorik dağılım grafiği">
+          <figcaption>{r.test_id} Teorik {sym}-Dağılımı (α = 0.05)</figcaption>
         </figure>
       </div>
 
-      <div class="interp-box">
-        <b>11. Araştırma Sorusu Kapsamında Yorum:</b> {html.escape(r.general_interpretation)}
-        <br><span class="sens-note"><b>Duyarlılık:</b> {html.escape(r.sensitivity_note)}</span>
-      </div>
-    </div>
+      <p class="subhead">Bulguların Yorumlanması:</p>
+      <p class="body">{html.escape(_normalize_dots(r.general_interpretation))}</p>
+      <p class="body muted-italic">{html.escape(_normalize_dots(r.sensitivity_note))}</p>
+    </section>
     """
 
 
 def build_html(df, prep, desc_df, cov_df, corr_df, ver_df, results, paths: dict[str, str]) -> str:
     desc_rows = "".join(
-        f"<tr><td><b>{r['Değişken']}</b></td><td>{int(r['n'])}</td>"
-        f"<td>{fmt_tr(r['Ortalama'], 2)}</td><td>{fmt_tr(r['Medyan (Q2)'], 1)}</td>"
-        f"<td>{fmt_tr(r['Varyans (s²)'], 2)}</td><td>{fmt_tr(r['Std. Sapma (s)'], 2)}</td>"
-        f"<td>{int(r['Min'])}</td><td>{fmt_tr(r['Q1'], 1)}</td><td>{fmt_tr(r['Q3'], 1)}</td>"
-        f"<td>{int(r['Max'])}</td><td>{fmt_tr(r['IQR'], 1)}</td><td>{int(r['Aykırı Sayısı'])}</td>"
-        f"<td>{fmt_tr(r['Çarpıklık'], 2)}</td></tr>"
+        f"<tr>"
+        f"<td>{r['Değişken']}</td>"
+        f"<td>{int(r['n'])}</td>"
+        f"<td>{fmt_num(r['Ortalama'], 2)}</td>"
+        f"<td>{fmt_num(r['Medyan (Q2)'], 1)}</td>"
+        f"<td>{fmt_num(r['Varyans (s²)'], 2)}</td>"
+        f"<td>{fmt_num(r['Std. Sapma (s)'], 2)}</td>"
+        f"<td>{int(r['Min'])}</td>"
+        f"<td>{fmt_num(r['Q1'], 1)}</td>"
+        f"<td>{fmt_num(r['Q3'], 1)}</td>"
+        f"<td>{int(r['Max'])}</td>"
+        f"<td>{fmt_num(r['IQR'], 1)}</td>"
+        f"<td>{int(r['Aykırı Sayısı'])}</td>"
+        f"<td>{fmt_num(r['Çarpıklık'], 2)}</td>"
+        f"</tr>"
         for _, r in desc_df.iterrows()
     )
 
     cov_header = "<tr><th></th>" + "".join(f"<th>{c}</th>" for c in cov_df.columns) + "</tr>"
     cov_rows = "".join(
-        "<tr><th>" + idx + "</th>" + "".join(f"<td>{fmt_tr(cov_df.loc[idx, col], 1)}</td>" for col in cov_df.columns) + "</tr>"
+        "<tr><td>" + idx + "</td>" + "".join(f"<td>{fmt_num(cov_df.loc[idx, col], 1)}</td>" for col in cov_df.columns) + "</tr>"
         for idx in cov_df.index
     )
 
     ver_max_err = float(ver_df.drop(columns=["Değişken"]).to_numpy().max())
 
-    # HP en uç aykırı örneklerinden kısa tablo
     hp_out = get_outlier_records(df, "HP").head(6)
     hp_out_rows = "".join(
         f"<tr><td>{int(r['#'])}</td><td>{html.escape(str(r['Name']))}</td><td>{html.escape(str(r['Type 1']))}</td>"
-        f"<td>{int(r['Generation'])}</td><td>{html.escape(str(r['Legendary_Label']))}</td><td><b>{int(r['HP'])}</b></td></tr>"
+        f"<td>{int(r['Generation'])}</td><td>{html.escape(str(r['Legendary_Label']))}</td><td>{int(r['HP'])}</td></tr>"
         for _, r in hp_out.iterrows()
     )
 
     comp_df = build_comparative_table(results)
     comp_rows = "".join(
-        f"<tr><td><b>{r['ID']}</b></td><td>{html.escape(r['Test'])}</td><td>{html.escape(r['Yön'])}</td>"
-        f"<td>{fmt_tr(r['Test İst. (Elle)'], 4)}</td><td>{fmt_tr(r['Test İst. (Küt.)'], 4)}</td>"
-        f"<td>{r['|Δ İst.|']}</td><td>{r['p-değeri']}</td>"
-        f"<td class=\"{'txt-reject' if r['α = 0,01']=='H₀ Reddedilir' else 'txt-keep'}\"><b>{r['α = 0,01']}</b></td>"
-        f"<td class=\"{'txt-reject' if r['α = 0,05']=='H₀ Reddedilir' else 'txt-keep'}\"><b>{r['α = 0,05']}</b></td>"
-        f"<td class=\"{'txt-reject' if r['α = 0,10']=='H₀ Reddedilir' else 'txt-keep'}\"><b>{r['α = 0,10']}</b></td></tr>"
+        f"<tr>"
+        f"<td>{r['ID']}</td>"
+        f"<td>{html.escape(r['Test'])}</td>"
+        f"<td>{html.escape(r['Yön'])}</td>"
+        f"<td>{fmt_num(r['Test İst. (Elle)'], 4)}</td>"
+        f"<td>{fmt_num(r['Test İst. (Küt.)'], 4)}</td>"
+        f"<td>{r['|Δ İst.|']}</td>"
+        f"<td>{r['p-değeri']}</td>"
+        f"<td>{html.escape(r['α = 0,01'])}</td>"
+        f"<td>{html.escape(r['α = 0,05'])}</td>"
+        f"<td>{html.escape(r['α = 0,10'])}</td>"
+        f"</tr>"
         for _, r in comp_df.iterrows()
     )
 
-    test_sections = "".join(render_test_section(r, paths) for r in results)
+    test_sections = "".join(render_test_section(r, i + 1, paths) for i, r in enumerate(results))
+
+    logo_html = (
+        f'<img class="ytu-logo" src="../assets/ytu_logo.png" alt="Yıldız Teknik Üniversitesi Logosu">'
+        if YTU_LOGO_PATH.exists()
+        else ""
+    )
+    live_line = (
+        f'<p><b>Canlı Arayüz Linki:</b> <a href="{LIVE_APP_URL}">{LIVE_APP_URL}</a></p>'
+        if LIVE_APP_URL.strip()
+        else ""
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<title>BLM2011 Proje Raporu — Pokémon Hipotez Testleri</title>
+<title>BLM2011 Proje Raporu - Pokémon Veri Seti Hipotez Testleri</title>
 <style>
   @page {{
     size: A4 portrait;
-    margin: 9mm 10mm 10mm 10mm;
+    margin: 14mm 17mm 14mm 17mm;
   }}
   * {{ box-sizing: border-box; }}
   body {{
-    font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif;
-    color: #1E293B;
-    font-size: 8.5pt;
-    line-height: 1.34;
+    font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+    color: #000000;
+    background: #FFFFFF;
+    font-size: 9.7pt;
+    line-height: 1.32;
     margin: 0;
   }}
-  /* Kapak */
+
+  /* Kapak Sayfası - Klasik YTÜ Bilgisayar Mühendisliği Formatı */
   .cover {{
-    height: 274mm;
+    height: 266mm;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    border: 2.5px solid #1D4E89;
-    padding: 22mm 18mm;
-    background: linear-gradient(160deg, #F8FAFC 0%, #EFF6FF 100%);
+    align-items: center;
+    text-align: center;
+    padding: 8mm 6mm 14mm 6mm;
     page-break-after: always;
   }}
-  .cover-top {{ border-bottom: 3px solid #1D4E89; padding-bottom: 10mm; }}
-  .univ {{ font-size: 13pt; font-weight: 700; color: #1D4E89; letter-spacing: 0.6px; text-transform: uppercase; }}
-  .course {{ font-size: 11pt; color: #475569; margin-top: 3mm; }}
-  .cover-mid {{ text-align: center; padding: 14mm 0; }}
-  .cover-mid h1 {{ font-size: 26pt; color: #0F172A; margin: 0 0 5mm 0; line-height: 1.22; }}
-  .cover-mid h2 {{ font-size: 15pt; color: #1D4E89; font-weight: 600; margin: 0 0 7mm 0; }}
-  .cover-badge {{
-    display: inline-block; background: #1D4E89; color: #fff; padding: 3mm 7mm;
-    border-radius: 999px; font-size: 10pt; font-weight: 600;
+  .cover-univ {{
+    font-size: 13.5pt;
+    font-weight: bold;
+    line-height: 1.35;
+    letter-spacing: 0.3px;
   }}
-  .cover-box {{
-    background: #FFFFFF; border: 1px solid #CBD5E1; border-left: 5px solid #E63946;
-    padding: 6mm 8mm; border-radius: 4px; font-size: 10pt;
+  .ytu-logo {{
+    width: 39mm;
+    height: auto;
+    margin-top: 8mm;
   }}
-  .cover-members {{ width: 100%; border-collapse: collapse; margin-top: 4mm; }}
-  .cover-members th, .cover-members td {{ border: 1px solid #CBD5E1; padding: 2.6mm 4mm; text-align: left; }}
-  .cover-members th {{ background: #1D4E89; color: white; }}
-  .cover-footer {{ text-align: center; color: #64748B; font-size: 9.5pt; border-top: 1px solid #CBD5E1; padding-top: 5mm; }}
-
-  /* Bölümler */
-  h2.sec-title {{
-    color: #1D4E89; font-size: 14pt; border-bottom: 2.2px solid #1D4E89;
-    padding-bottom: 1.8mm; margin: 5mm 0 3mm 0;
+  .cover-course {{
+    font-size: 15.5pt;
+    font-weight: bold;
+    line-height: 1.35;
   }}
-  h3 {{ color: #0F172A; font-size: 10.6pt; margin: 3.5mm 0 1.8mm 0; }}
-  h4 {{ color: #1E3A5F; font-size: 9pt; margin: 1.8mm 0 0.8mm 0; }}
-  p {{ margin: 1.4mm 0 2.2mm 0; text-align: justify; }}
-  ul {{ margin: 1mm 0 2mm 4.5mm; padding: 0; }}
-  li {{ margin-bottom: 0.9mm; }}
-  .page-break-before {{ page-break-before: always; }}
-  .page-break-after {{ page-break-after: always; }}
+  .cover-title {{
+    font-size: 13.5pt;
+    font-weight: bold;
+    line-height: 1.45;
+  }}
+  .cover-meta {{
+    font-size: 10.2pt;
+    line-height: 1.52;
+  }}
+  .cover-meta p {{
+    margin: 0;
+    text-indent: 0;
+    text-align: center;
+  }}
+  .cover-meta a {{
+    color: #0563C1;
+    text-decoration: underline;
+  }}
 
-  /* Tablolar */
-  table.data-table {{ width: 100%; border-collapse: collapse; font-size: 7.9pt; margin: 2mm 0 3mm 0; }}
-  table.data-table th, table.data-table td {{ border: 1px solid #CBD5E1; padding: 1.15mm 1.7mm; vertical-align: top; }}
-  table.data-table thead th {{ background: #1D4E89; color: #FFFFFF; font-weight: 600; text-align: center; }}
-  table.data-table tbody tr:nth-child(even) {{ background: #F8FAFC; }}
-  table.data-table.compact {{ font-size: 7.8pt; }}
-  table.center-cells td {{ text-align: center; }}
-  table.kv-table {{ width: 100%; border-collapse: collapse; font-size: 8.6pt; margin-bottom: 2.5mm; }}
-  table.kv-table th {{ width: 24%; background: #EFF6FF; color: #1E3A8A; border: 1px solid #CBD5E1; padding: 1.2mm 2.2mm; text-align: left; vertical-align: top; }}
-  table.kv-table td {{ border: 1px solid #CBD5E1; padding: 1.2mm 2.2mm; background: #FFFFFF; }}
+  /* Başlıklar ve Paragraflar */
+  h2 {{
+    font-size: 11.8pt;
+    font-weight: bold;
+    color: #000000;
+    margin: 15pt 0 6pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }}
+  h3 {{
+    font-size: 10.6pt;
+    font-weight: bold;
+    color: #000000;
+    margin: 12pt 0 4pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }}
+  p.subhead {{
+    font-size: 10.2pt;
+    font-weight: bold;
+    text-indent: 0;
+    margin: 7pt 0 2.5pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }}
+  p.body {{
+    margin: 0 0 5.5pt 0;
+    text-align: justify;
+    text-indent: 9mm;
+  }}
+  p.body.no-indent {{
+    text-indent: 0;
+  }}
+  p.formula {{
+    text-align: center;
+    font-weight: bold;
+    font-size: 10.3pt;
+    margin: 6pt 0 6pt 0;
+    text-indent: 0;
+    break-inside: avoid;
+  }}
+  p.muted-italic {{
+    font-size: 9.2pt;
+    font-style: italic;
+    color: #222222;
+  }}
+  ul, ol {{
+    margin: 2pt 0 6pt 0;
+    padding-left: 7mm;
+  }}
+  li {{
+    margin-bottom: 2.5pt;
+    text-align: justify;
+  }}
+  ul.tight-list li {{
+    margin-bottom: 1.8pt;
+  }}
 
-  /* KPI & Kutular */
-  .kpi-row {{ display: flex; gap: 3mm; margin: 2.5mm 0 3.5mm 0; }}
-  .kpi {{ flex: 1; background: #EFF6FF; border: 1px solid #BFDBFE; border-top: 3.5px solid #1D4E89; border-radius: 4px; padding: 2.6mm; text-align: center; }}
-  .kpi .val {{ font-size: 13.5pt; font-weight: 800; color: #1D4E89; }}
-  .kpi .lbl {{ font-size: 7.6pt; color: #475569; }}
+  /* Düz Siyah Çerçeveli Klasik Word Tabloları */
+  table.classic-table {{
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 8pt 0;
+    font-size: 9.0pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }}
+  table.classic-table th, table.classic-table td {{
+    border: 0.7pt solid #000000;
+    padding: 3pt 4.2pt;
+    text-align: center;
+    vertical-align: middle;
+    background: #FFFFFF;
+    color: #000000;
+  }}
+  table.classic-table th {{
+    font-weight: bold;
+  }}
+  table.classic-table.left-align td, table.classic-table.left-align th {{
+    text-align: left;
+  }}
+  table.classic-table.compact {{
+    font-size: 8.2pt;
+  }}
+  table.classic-table.compact th, table.classic-table.compact td {{
+    padding: 2.3pt 3pt;
+  }}
+  p.table-caption {{
+    font-size: 9.8pt;
+    font-weight: bold;
+    text-indent: 0;
+    margin: 7pt 0 2pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }}
 
-  .note-box {{ background: #FFFBEB; border: 1px solid #FCD34D; border-left: 4px solid #D97706; padding: 2.4mm 3.4mm; font-size: 8.3pt; border-radius: 3px; margin: 2.5mm 0; }}
-  .verify-box {{ background: #ECFDF5; border: 1px solid #6EE7B7; border-left: 4px solid #059669; padding: 2mm 3mm; font-size: 8pt; border-radius: 3px; margin: 1.5mm 0 2.5mm 0; }}
-  .formula {{ background: #F1F5F9; border: 1px solid #CBD5E1; text-align: center; padding: 2mm; font-family: "Cambria Math", "DejaVu Serif", Georgia, serif; font-size: 9.8pt; font-weight: 600; border-radius: 4px; margin: 1.2mm 0; }}
-  .calc-line {{ font-size: 8.2pt; background: #FAFBFD; padding: 1.5mm 2.5mm; border-radius: 3px; border: 1px dashed #CBD5E1; }}
-  .interp-box {{ background: #F8FAFC; border: 1px solid #CBD5E1; border-left: 4px solid #1D4E89; padding: 2.4mm 3.2mm; font-size: 8.3pt; border-radius: 3px; margin-top: 2mm; }}
-  .sens-note {{ display: inline-block; margin-top: 1.2mm; color: #0F766E; font-size: 7.8pt; }}
-  .muted {{ color: #475569; font-size: 7.6pt; }}
-  .small {{ font-size: 8pt; color: #475569; }}
-
-  /* Test kartı */
-  .test-header {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1D4E89; padding-bottom: 1.2mm; margin-bottom: 1.8mm; }}
-  .test-id {{ background: #1D4E89; color: #fff; font-weight: 800; padding: 0.9mm 2.8mm; border-radius: 4px; margin-right: 2mm; font-size: 9.5pt; }}
-  .test-title {{ font-size: 11.4pt; font-weight: 700; color: #0F172A; }}
-  .badge {{ padding: 1mm 3mm; border-radius: 999px; font-size: 8pt; font-weight: 700; }}
-  .badge-reject {{ background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }}
-  .badge-keep {{ background: #CCFBF1; color: #115E59; border: 1px solid #5EEAD4; }}
-  .txt-reject {{ color: #991B1B; }}
-  .txt-keep {{ color: #0F766E; }}
-
-  /* Görseller */
-  figure {{ margin: 1.5mm 0 2mm 0; text-align: center; }}
-  figure img {{ max-width: 100%; max-height: 76mm; width: auto; height: auto; border: 1px solid #E2E8F0; border-radius: 3px; }}
-  figcaption {{ font-size: 7.2pt; color: #475569; margin-top: 0.8mm; font-style: italic; }}
-  .fig-row {{ display: flex; gap: 2.5mm; align-items: flex-start; margin: 1.5mm 0; }}
-  .fig-row figure img {{ max-height: 55mm; }}
-  .tri-row {{ display: flex; gap: 2mm; margin: 1.5mm 0; }}
-  .tri-row figure {{ flex: 1; margin: 0; }}
-  .tri-row figure img {{ max-height: 38mm; }}
+  /* Grafikler */
+  figure {{
+    margin: 6pt 0 8pt 0;
+    text-align: center;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }}
+  figure img {{
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }}
+  figure.single-wide img {{
+    max-height: 76mm;
+  }}
+  figure.single-tall img {{
+    max-height: 92mm;
+  }}
+  figcaption {{
+    font-size: 8.6pt;
+    font-style: italic;
+    margin-top: 2.5pt;
+    color: #222222;
+  }}
+  .fig-pair {{
+    display: flex;
+    gap: 4mm;
+    align-items: flex-start;
+    margin: 5pt 0 6pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }}
+  .fig-pair figure {{
+    flex: 1;
+    margin: 0;
+  }}
+  .fig-pair figure img {{
+    max-height: 46mm;
+    width: 100%;
+    object-fit: contain;
+  }}
+  .fig-tri {{
+    display: flex;
+    gap: 2.5mm;
+    margin: 4pt 0 6pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }}
+  .fig-tri figure {{
+    flex: 1;
+    margin: 0;
+  }}
+  .fig-tri figure img {{
+    max-height: 33mm;
+    width: 100%;
+    object-fit: contain;
+  }}
+  .test-section {{
+    margin-top: 6pt;
+    page-break-before: always;
+  }}
+  .test-section h3 {{
+    margin-top: 2pt;
+  }}
+  p.subhead {{
+    font-size: 9.8pt;
+    font-weight: bold;
+    text-indent: 0;
+    margin: 5pt 0 2pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }}
+  .keep-together {{
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }}
+  a {{
+    color: #0563C1;
+    text-decoration: underline;
+  }}
 </style>
 </head>
 <body>
 
 <!-- KAPAK SAYFASI -->
 <div class="cover">
-  <div class="cover-top">
-    <div class="univ">Yıldız Teknik Üniversitesi — Bilgisayar Mühendisliği Bölümü</div>
-    <div class="course">BLM2011 İstatistik ve Olasılık Hesapları Dersi • Proje Ödevi</div>
+  <div>
+    <div class="cover-univ">
+      YILDIZ TEKNİK ÜNİVERSİTESİ<br>
+      BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ
+    </div>
+    {logo_html}
   </div>
 
-  <div class="cover-mid">
-    <div class="cover-badge">Hipotez Testleri Uygulama Raporu</div>
-    <h1 style="margin-top:6mm;">Veri Setleri Üzerinde<br>Hipotez Testlerinin Uygulanması</h1>
-    <h2>Pokémon Veri Seti (n = 800) İstatistiksel Analizi</h2>
-    <p style="text-align:center; color:#475569; font-size:10.5pt; margin-top:4mm;">
-      Betimsel İstatistikler • Dağılım ve Kutu Grafikleri • Kovaryans Analizi<br>
-      5 Temel Hipotez Testi (Elle Formül + Kütüphane Doğrulaması) • α = 0,01 / 0,05 / 0,10 Karşılaştırması
-    </p>
+  <div class="cover-course">
+    BLM2011<br>
+    İstatistik ve Olasılık Hesapları
   </div>
 
-  <div class="cover-box">
-    <b>Grup Üyeleri</b>
-    <table class="cover-members">
-      <thead><tr><th>Ad Soyad</th><th>Öğrenci Numarası</th><th>Grup Rolü</th></tr></thead>
-      <tbody>
-        <tr><td>{html.escape(STUDENT_1_NAME)}</td><td>{html.escape(STUDENT_1_ID)}</td><td>Üye 1</td></tr>
-        <tr><td>{html.escape(STUDENT_2_NAME)}</td><td>{html.escape(STUDENT_2_ID)}</td><td>Üye 2</td></tr>
-      </tbody>
-    </table>
-    <p style="margin-top:4mm; font-size:9pt;"><b>Veri Seti Kaynağı:</b> <a href="{DATASET_URL}">{DATASET_URL}</a></p>
+  <div class="cover-title">
+    Veri Setleri Üzerinde Hipotez Testlerinin Uygulanması<br>
+    Proje Ödevi (Pokémon Veri Seti)
   </div>
 
-  <div class="cover-footer">
-    Teslim Tarihi: 27 Aralık 2026 &nbsp;|&nbsp; Programlama & Arayüz: Python, SciPy, Statsmodels, Matplotlib, Streamlit
+  <div class="cover-meta">
+    <p><b>İsimler:</b> {html.escape(STUDENT_1_NAME)} / {html.escape(STUDENT_2_NAME)}</p>
+    <p><b>Öğrenci Numaraları:</b> {html.escape(STUDENT_1_ID)} / {html.escape(STUDENT_2_ID)}</p>
+    <p><b>Veri Seti Linki:</b> <a href="{DATASET_URL}">{DATASET_URL}</a></p>
+    <p><b>GitHub Deposu:</b> <a href="{GITHUB_URL}">{GITHUB_URL}</a></p>
+    {live_line}
+    <p><b>Teslim Tarihi:</b> 27 Aralık 2026</p>
   </div>
 </div>
 
-<!-- BÖLÜM 1: VERİ SETİNİN TANITIMI -->
-<h2 class="sec-title">1. Kullanılan Veri Setinin Tanıtımı ve Ön İşleme</h2>
-<p>
-  Bu çalışmada Kaggle platformunda açık erişimli olarak sunulan <b>Pokémon with stats</b> (<code>abcsds/pokemon</code>,
-  Alberto Barradas) veri seti kullanılmıştır. Veri seti 1. nesilden 6. nesle kadar olan Pokémon karakterlerinin savaş
-  istatistiklerini, tip bilgilerini ve efsanevi (Legendary) statülerini içermektedir.
-  Erişim bağlantısı: <a href="{DATASET_URL}">{DATASET_URL}</a>
+<!-- BÖLÜM 1 -->
+<h2>1. Kullanılan Veri Setinin Tanıtımı ve Ön İşleme</h2>
+<p class="body">
+  Bu projenin ilk aşamasında Kaggle platformundan açık erişimli olarak temin edilen <b>Pokémon with stats</b>
+  (abcsds/pokemon, Alberto Barradas) veri seti incelenmiştir. Veri setine
+  <a href="{DATASET_URL}">{DATASET_URL}</a> bağlantısından ulaşılabilmektedir. Veri seti 1. nesilden 6. nesle kadar
+  yer alan Pokémon karakterlerinin temel savaş istatistiklerini, birincil ve ikincil tiplerini, nesil bilgilerini
+  ve efsanevi (Legendary) olma durumlarını içermektedir.
+</p>
+<p class="body">
+  Veri seti toplam <b>{prep['n_rows']} gözlem</b> ve <b>{prep['n_cols_raw']} ham sütundan</b> oluşmaktadır;
+  dolayısıyla proje yönergesindeki en az 100 gözlem şartı fazlasıyla sağlanmaktadır. Bu {prep['n_rows']} kaydın
+  <b>{prep['n_unique_pokedex']}</b> tanesi benzersiz Pokédex (#) numarasına sahipken, kalan <b>{prep['n_alt_forms']}</b>
+  satır Mega ({prep['n_mega']} adet) ve diğer alternatif formlardan oluşmaktadır.
 </p>
 
-<div class="kpi-row">
-  <div class="kpi"><div class="val">{prep['n_rows']}</div><div class="lbl">Toplam Gözlem (≥100 şartı sağlanır)</div></div>
-  <div class="kpi"><div class="val">{prep['n_unique_pokedex']}</div><div class="lbl">Benzersiz Pokédex (#)</div></div>
-  <div class="kpi"><div class="val">{prep['n_cols_raw']}</div><div class="lbl">Ham Özellik (Sütun)</div></div>
-  <div class="kpi"><div class="val">{prep['n_alt_forms']}</div><div class="lbl">Mega / Alternatif Form ({prep['n_mega']} Mega)</div></div>
-</div>
-
-<h3>1.1 Değişkenler ve Değişken Türleri</h3>
-<table class="data-table compact">
-  <thead><tr><th style="width:18%">Sütun Adı</th><th style="width:20%">Değişken Türü</th><th>Açıklama / Değer Aralığı</th></tr></thead>
+<p class="table-caption">Veri Setindeki Değişkenler ve Türleri:</p>
+<table class="classic-table left-align compact">
+  <thead>
+    <tr><th style="width:20%">Değişken</th><th style="width:20%">Değişken Türü</th><th>Açıklama</th></tr>
+  </thead>
   <tbody>
-    <tr><td><b>#</b></td><td>Ayrık Sayısal (Kimlik)</td><td>Pokédex kimlik numarası (1–721). Aynı # numarasına sahip Mega/alternatif formlar mevcuttur.</td></tr>
-    <tr><td><b>Name</b></td><td>Kategorik (Nominal)</td><td>Pokémon veya form adı (800 benzersiz kayıt).</td></tr>
-    <tr><td><b>Type 1</b></td><td>Kategorik (Nominal)</td><td>Birincil element tipi (18 sınıf: Water, Normal, Grass, Bug, Psychic, Fire, vb.).</td></tr>
-    <tr><td><b>Type 2</b></td><td>Kategorik (Nominal)</td><td>İkincil element tipi (414 dolu, 386 boş → tek tipli Pokémon).</td></tr>
-    <tr><td><b>Total</b></td><td>Nicel (Oran)</td><td>6 temel savaş özelliğinin toplamı (180–780).</td></tr>
-    <tr><td><b>HP, Attack, Defense, Sp. Atk, Sp. Def, Speed</b></td><td>Nicel (Oran)</td><td>Can puanı, fiziksel/özel saldırı ve savunma, hız istatistikleri.</td></tr>
-    <tr><td><b>Generation</b></td><td>Kategorik (Ordinal)</td><td>Tanıtıldığı nesil (1–6).</td></tr>
-    <tr><td><b>Legendary</b></td><td>Kategorik (İkili)</td><td>Efsanevi olma durumu (True: 65 [%8,13], False: 735 [%91,88]).</td></tr>
-    <tr><td><b>Has_Type2 / Gen_Group</b></td><td>Kategorik (Türetilmiş)</td><td>Hipotez testleri için türetilen çift tiplilik ve Gen 1–3 / Gen 4–6 grupları.</td></tr>
+    <tr><td>#</td><td>Ayrık Sayısal (Kimlik)</td><td>Pokédex numarası (1-721). Mega ve alternatif formlar aynı numarayı paylaşır.</td></tr>
+    <tr><td>Name</td><td>Kategorik (Nominal)</td><td>Pokémon veya alternatif form adı (800 benzersiz isim).</td></tr>
+    <tr><td>Type 1</td><td>Kategorik (Nominal)</td><td>Birincil element tipi (toplam 18 farklı sınıf).</td></tr>
+    <tr><td>Type 2</td><td>Kategorik (Nominal)</td><td>İkincil element tipi (414 dolu, 386 boş).</td></tr>
+    <tr><td>Total</td><td>Nicel (Oran)</td><td>Altı temel savaş özelliğinin toplamı (180-780).</td></tr>
+    <tr><td>HP, Attack, Defense, Sp. Atk, Sp. Def, Speed</td><td>Nicel (Oran)</td><td>Can puanı, fiziksel ve özel saldırı/savunma, hız değerleri.</td></tr>
+    <tr><td>Generation</td><td>Kategorik (Ordinal)</td><td>Karakterin tanıtıldığı nesil (1-6).</td></tr>
+    <tr><td>Legendary</td><td>Kategorik (İkili)</td><td>Efsanevi durumu (True: 65 [%8.125], False: 735 [%91.875]).</td></tr>
+    <tr><td>Has_Type2 / Gen_Group</td><td>Kategorik (Türetilmiş)</td><td>Hipotez testleri için oluşturulan çift tiplilik ve Gen 1-3 / Gen 4-6 grupları.</td></tr>
   </tbody>
 </table>
 
-<h3>1.2 Veri Ön İşleme ve Veri Kalitesi Kontrolleri</h3>
+<p class="subhead">Veri Ön İşleme ve Veri Kalitesi Kontrolleri:</p>
 <ul>
-  <li><b>Eksik değer yönetimi:</b> <code>Type 2</code> dışında hiçbir sütunda eksik değer yoktur (0). <code>Type 2</code> içindeki 386 boş değer kayıp veri olmayıp karakterin tek tipli olduğunu gösterdiğinden <code>"Yok (Tek Tipli)"</code> etiketi atanmış ve <code>Has_Type2</code> ikili değişkeni türetilmiştir.</li>
-  <li><b>Alt/Mega formların tespiti:</b> İsim tekrarı bulunmamaktadır (0); ancak 79 satır aynı Pokédex numarasına ait Mega (48) veya alternatif formlardır (Deoxys, Rotom, Pumpkaboo vb.). Tüm testler 800 satırla gerçekleştirilmiş, ayrıca <b>721 benzersiz temel form</b> üzerinde duyarlılık kontrolü eklenmiştir.</li>
-  <li><b>Tutarlılık (checksum) kontrolü:</b> 800 satırın 799’unda <code>Total = HP + Attack + Defense + Sp. Atk + Sp. Def + Speed</code> eşitliği doğrulanmıştır. Yalnızca Kaggle kaynaklı <code>GengarMega Gengar</code> (#94) kaydında <code>Total = 600</code> iken bileşen toplamı 580 çıkmaktadır (kaynak verideki <code>Sp. Def = 75</code> yazımı nedeniyle). Kaynağa sadık kalmak amacıyla veri manipüle edilmemiştir.</li>
+  <li><b>Eksik Değerler:</b> Type 2 dışındaki sütunlarda eksik değer bulunmamaktadır (0). Type 2 içindeki 386 boş hücre kayıp veri olmayıp Pokémon'un tek tipli olduğunu gösterdiğinden "Yok (Tek Tipli)" olarak etiketlenmiş ve analizde kullanılmak üzere <b>Has_Type2</b> ikili sütunu türetilmiştir.</li>
+  <li><b>Tekrarlı Kayıtlar ve Alt Formlar:</b> İsim bazında tekrar eden satır yoktur (0). Ancak 79 satır aynı Pokédex numarasına ait Mega (48) veya alternatif form (Deoxys, Rotom, Kyurem vb.) olduğundan, bağımsızlık varsayımı üzerindeki etkiyi kontrol etmek amacıyla her hipotez testinin sonunda 721 benzersiz temel form üzerinde duyarlılık kontrolü verilmiştir.</li>
+  <li><b>Tutarlılık Kontrolü:</b> 800 satırın 799'unda <b>Total = HP + Attack + Defense + Sp. Atk + Sp. Def + Speed</b> eşitliği sağlanmaktadır. Yalnızca Kaggle kaynaklı <b>GengarMega Gengar</b> (#94) satırında Total değeri 600 iken alt istatistiklerin toplamı 580 çıkmaktadır (kaynak dosyada Sp. Def değerinin 75 yazılmasından kaynaklanır). Ham veriye müdahale etmemek adına bu kayıt değiştirilmeden burada raporlanmıştır.</li>
 </ul>
 
-<div class="note-box">
-  <b>Yöntemsel Not (Örneklem Yapısı):</b> Veri seti 1–6. nesillerdeki mevcut Pokémon havuzunu (800 form) kapsamaktadır.
-  Hipotez testleri bu havuzu daha geniş Pokémon evreninden/tasarım sürecinden elde edilmiş bir örneklem olarak yorumlayarak
-  uygulanmıştır; alternatif formların bağımsızlık varsayımı üzerindeki etkisi ise her test altında 721 benzersiz form duyarlılık kontrolüyle raporlanmıştır.
-</div>
-
-<!-- BÖLÜM 2: BETİMSEL İSTATİSTİKLER -->
-<h2 class="sec-title page-break-before">2. Betimsel İstatistikler ve Veri Görselleştirme</h2>
-<p>
-  Tüm betimsel istatistikler (ortalama, medyan, örneklem varyansı <code>ddof = 1</code>, standart sapma, çeyrekler, IQR, aykırı değer
-  sınırları, çarpıklık ve kovaryans matrisi) doğrudan matematiksel formüller kodlanarak hesaplanmış ve <code>pandas</code>
-  kütüphanesiyle doğrulanmıştır (en büyük mutlak fark: <b>{ver_max_err:.2e}</b>).
+<!-- BÖLÜM 2 -->
+<h2>2. Betimsel İstatistikler ve Veri Görselleştirme</h2>
+<p class="body">
+  Hipotez testlerine geçmeden önce nicel değişkenlerin tamamı için aritmetik ortalama, medyan (Q2), örneklem varyansı
+  (n - 1 ile, ddof = 1), standart sapma, minimum ve maksimum değerler, çeyrekler (Q1, Q2, Q3), çeyrekler açıklığı (IQR),
+  aykırı değer sayıları ve çarpıklık değerleri doğrudan matematiksel formüller kodlanarak hesaplanmıştır. Elde edilen
+  sonuçlar pandas kütüphanesiyle doğrulanmış olup en büyük mutlak fark <b>{ver_max_err:.2e}</b> mertebesindedir.
 </p>
 
-<h3>2.1 Nicel Değişkenlerin Betimsel İstatistik Özeti</h3>
-<table class="data-table center-cells">
+<p class="table-caption">Nicel Değişkenlere Ait Betimsel İstatistik Tablosu:</p>
+<table class="classic-table compact">
   <thead>
     <tr>
-      <th>Değişken</th><th>n</th><th>Ortalama</th><th>Medyan (Q2)</th><th>Varyans (s²)</th>
+      <th>Değişken</th><th>n</th><th>Ortalama</th><th>Medyan</th><th>Varyans (s<sup>2</sup>)</th>
       <th>Std. (s)</th><th>Min</th><th>Q1</th><th>Q3</th><th>Max</th><th>IQR</th><th>Aykırı</th><th>Çarpıklık</th>
     </tr>
   </thead>
   <tbody>{desc_rows}</tbody>
 </table>
 
-<figure>
-  <img src="{paths['hist_grid']}" alt="Histogram ızgarası">
-  <figcaption>Şekil 1: Tüm nicel değişkenlerin histogram, yoğunluk eğrisi, ortalama (x̄), medyan (M) ve çarpıklık (g₁) özeti.</figcaption>
+<figure class="single-wide">
+  <img src="{paths['hist_grid']}" alt="Nicel değişkenlerin histogram dağılımları">
+  <figcaption>Şekil 1: Nicel değişkenlerin histogram, yoğunluk eğrisi, ortalama, medyan ve çarpıklık grafikleri.</figcaption>
 </figure>
 
-<figure>
-  <img src="{paths['boxplots']}" alt="Kutu grafikleri">
-  <figcaption>Şekil 2: Total ve 6 temel savaş özelliğinin kutu grafikleri (1,5 × IQR yöntemiyle aykırı değerler kırmızı noktalarla gösterilmiştir).</figcaption>
+<figure class="single-wide">
+  <img src="{paths['boxplots']}" alt="Nicel değişkenlerin kutu grafikleri">
+  <figcaption>Şekil 2: Total ve temel altı özelliğin kutu grafikleri (1.5 × IQR aykırı değer tespiti).</figcaption>
 </figure>
 
-<p>
-  <b>Dağılım ve Aykırı Değer Yorumu:</b> <code>Total</code> değişkeni oldukça simetriktir (g₁ = 0,15) ve hiç aykırı değer içermez.
-  <code>Speed</code> hafif sağa çarpıktır (g₁ = 0,36; 2 aykırı değer). Buna karşılık <code>HP</code> (g₁ = 1,57; 19 aykırı değer) ve
-  <code>Defense</code> (g₁ = 1,16; 13 aykırı değer) belirgin biçimde <b>sağa çarpıktır</b>; bu durum Blissey (HP = 255),
-  Chansey (HP = 250), SteelixMega (Defense = 230) ve Shuckle (Defense = 230) gibi uzmanlaşmış uç karakterlerden kaynaklanır.
-  <code>Attack</code>, <code>Sp. Atk</code> ve <code>Sp. Def</code> orta düzeyde sağa çarpık yapıdadır (7–10 aykırı değer).
+<p class="subhead">Grafik Yorumu:</p>
+<ul>
+  <li><b>Simetrik ve Hafif Çarpık Değişkenler:</b> Total değişkeni oldukça simetrik bir dağılıma sahiptir (çarpıklık = 0.15) ve IQR yöntemine göre hiç aykırı değer içermemektedir. Speed değişkeni ise hafif sağa çarpıktır (0.36) ve yalnızca 2 aykırı gözlem barındırmaktadır.</li>
+  <li><b>Belirgin Sağa Çarpıklık ve Aykırı Değerler:</b> HP (çarpıklık = 1.57, 19 aykırı değer) ve Defense (çarpıklık = 1.16, 13 aykırı değer) belirgin biçimde sağa çarpıktır. Bu durum Blissey (HP = 255), Chansey (HP = 250), SteelixMega (Defense = 230) ve Shuckle (Defense = 230) gibi tek bir alana odaklanmış uç karakterlerden kaynaklanmaktadır. Attack, Sp. Atk ve Sp. Def değişkenleri ise orta düzeyde sağa çarpık yapıdadır (7-10 aykırı değer).</li>
+</ul>
+
+<div class="keep-together">
+  <p class="table-caption">HP Değişkenindeki En Uç Aykırı Değerler (Üst Sınır = 125.0):</p>
+  <table class="classic-table compact" style="width:78%; margin:3pt auto 8pt auto;">
+    <thead><tr><th>#</th><th>İsim</th><th>Type 1</th><th>Nesil</th><th>Sınıf</th><th>HP</th></tr></thead>
+    <tbody>{hp_out_rows}</tbody>
+  </table>
+</div>
+
+<h3>2.1 Değişkenler Arası Kovaryans ve Korelasyon</h3>
+<p class="body">
+  Nicel değişkenlerin birlikte değişim yönünü ve gücünü incelemek amacıyla örneklem kovaryans matrisi
+  Cov(X, Y) = Σ(x<sub>i</sub> - x̄)(y<sub>i</sub> - ȳ) / (n - 1) bağıntısıyla hesaplanmış ve Pearson korelasyon
+  katsayılarıyla birlikte görselleştirilmiştir.
 </p>
 
-<h3>2.2 En Uç HP Aykırı Değerlerinden Örnekler (Üst Sınır = 125,0)</h3>
-<table class="data-table compact center-cells" style="width:82%; margin:1mm auto 2.5mm auto;">
-  <thead><tr><th>#</th><th>İsim</th><th>Type 1</th><th>Nesil</th><th>Sınıf</th><th>HP</th></tr></thead>
-  <tbody>{hp_out_rows}</tbody>
-</table>
-
-<h2 class="sec-title page-break-before">2.3 Değişkenler Arası Kovaryans ve Korelasyon</h2>
-<table class="data-table compact center-cells">
+<p class="table-caption">Örneklem Kovaryans Matrisi:</p>
+<table class="classic-table compact">
   <thead>{cov_header}</thead>
   <tbody>{cov_rows}</tbody>
 </table>
 
-<figure>
-  <img src="{paths['cov_corr']}" alt="Kovaryans ve korelasyon">
+<figure class="single-wide">
+  <img src="{paths['cov_corr']}" alt="Kovaryans ve korelasyon ısı haritası">
   <figcaption>Şekil 3: Örneklem kovaryans matrisi (sol) ve Pearson korelasyon matrisi (sağ).</figcaption>
 </figure>
-<p>
-  <b>Kovaryans ve Korelasyon Yorumu:</b> Tüm değişken çiftleri arasında <b>pozitif kovaryans</b> gözlenmektedir; yani bir istatistik
-  yüksek olduğunda diğer istatistikler de ortalama olarak yükselme eğilimindedir. <code>Total</code> ile en güçlü doğrusal ilişki
-  <code>Sp. Atk</code> (Cov = 2933,3; r = 0,75) ve <code>Attack</code> (Cov = 2866,6; r = 0,74) arasındadır.
-  En zayıf ilişki ise <code>Defense</code> ile <code>Speed</code> arasındadır (Cov = 13,8; r = 0,02) — oyun dengesinde yüksek savunmalı
-  tank Pokémon’ların genelde yavaş tasarlandığını doğrulamaktadır. Ayrıca <code>Defense</code> ve <code>Sp. Def</code> arasındaki
-  pozitif korelasyon (r = 0,51) <b>T4 bağımlı t-testinin</b> seçim gerekçesini sayısal olarak destekler.
+
+<p class="subhead">Kovaryans ve Korelasyon Yorumu:</p>
+<p class="body">
+  Tüm değişken çiftleri arasında pozitif kovaryans gözlenmektedir; yani bir istatistik yükseldiğinde diğerleri de
+  ortalama olarak artış eğilimindedir. Total ile en yüksek doğrusal ilişki Sp. Atk (Cov = 2933.3, r = 0.75) ve Attack
+  (Cov = 2866.6, r = 0.74) arasındadır. En zayıf ilişki ise Defense ile Speed arasındadır (Cov = 13.8, r = 0.02); bu durum
+  oyun dengesinde yüksek savunmalı tank karakterlerin genellikle düşük hızda tasarlandığını göstermektedir. Ayrıca
+  Defense ve Sp. Def arasındaki r = 0.51 düzeyindeki pozitif korelasyon, T4 bağımlı t-testinin tercih edilmesini
+  sayısal olarak desteklemektedir.
 </p>
 
-<h3>2.4 Kategorik Değişkenlerin Görselleştirilmesi</h3>
-<figure>
-  <img src="{paths['categorical']}" alt="Kategorik grafikler">
-  <figcaption>Şekil 4: Type 1 dağılımı, nesillere göre tek/çift tipli Pokémon sayıları, Efsanevi oranı ve Gen 1–3 vs Gen 4–6 çift tip yüzdeleri.</figcaption>
+<h3>2.2 Kategorik Değişkenlerin Görselleştirilmesi</h3>
+<figure class="single-tall">
+  <img src="{paths['categorical']}" alt="Kategorik değişken grafikleri">
+  <figcaption>Şekil 4: Type 1 dağılımı, nesil sayıları, efsanevi oranı ve nesil gruplarına göre çift tiplilik yüzdeleri.</figcaption>
 </figure>
-<p>
-  En kalabalık birincil tip <b>Water (112)</b>, ardından <b>Normal (98)</b>, <b>Grass (70)</b> ve <b>Bug (69)</b> gelmektedir;
-  en az temsil edilen birincil tip ise <b>Flying (4)</b>’tür. 800 Pokémon’un <b>65’i (%8,13)</b> efsanevidir.
-  Erken nesillerde (Gen 1–3) çift tipli oranı <b>%49,8</b> iken geç nesillerde (Gen 4–6) <b>%54,1</b>’e yükselmiştir;
-  bu farkın rastlantısal olup olmadığı T5 testiyle sınanmıştır.
+<p class="body">
+  Birincil tip dağılımında en kalabalık sınıf Water (112), ardından Normal (98), Grass (70) ve Bug (69) gelmektedir;
+  en az temsil edilen sınıf ise Flying (4) tipidir. Toplam 800 Pokémon'un 65 tanesi (%8.125) efsanevidir.
+  İlk üç nesilde (Gen 1-3) çift tipli Pokémon oranı %49.8 iken son üç nesilde (Gen 4-6) %54.1'e çıkmıştır; bu farkın
+  istatistiksel olarak anlamlı olup olmadığı T5 testiyle sınanmıştır.
 </p>
 
-<!-- BÖLÜM 3: ARAŞTIRMA SORULARI VE YÖNTEMLER -->
-<h2 class="sec-title page-break-before">3. Araştırma Soruları ve Kullanılan İstatistiksel Yöntemler</h2>
-<p>
-  Proje kapsamında ödev yönergesinde istenen <b>5 hipotez testinin her biri</b> için bir araştırma sorusu belirlenmiş;
-  hem <b>çift yönlü</b> (T1, T4, T5) hem de <b>tek yönlü sol kuyruk</b> (T2) ve <b>tek yönlü sağ kuyruk</b> (T3) testlere yer verilmiştir.
+<!-- BÖLÜM 3 -->
+<h2>3. Araştırma Soruları ve Kullanılan İstatistiksel Yöntemler</h2>
+<p class="body">
+  Ödev yönergesinde talep edilen beş farklı hipotez testinin her biri için bir araştırma sorusu oluşturulmuştur.
+  Soruların bir kısmı çift yönlü (T1, T4, T5), bir kısmı ise tek yönlü sol kuyruk (T2) ve sağ kuyruk (T3) olarak
+  kurgulanmıştır.
 </p>
 
-<table class="data-table compact">
-  <thead><tr><th style="width:6%">ID</th><th style="width:22%">Hipotez Testi</th><th style="width:16%">Yön</th><th>Araştırma Sorusu</th><th style="width:18%">Hipotezler</th></tr></thead>
+<table class="classic-table left-align compact">
+  <thead>
+    <tr><th style="width:6%">ID</th><th style="width:23%">Hipotez Testi</th><th style="width:16%">Yön</th><th>Araştırma Sorusu</th><th style="width:18%">Hipotezler</th></tr>
+  </thead>
   <tbody>
-    <tr><td><b>T1</b></td><td>Tek Örneklem Ortalama t-testi</td><td>Çift Yönlü</td><td>Pokémon’ların ortalama HP değeri 70’ten farklı mıdır?</td><td>H₀: μ = 70<br>H₁: μ ≠ 70</td></tr>
-    <tr><td><b>T2</b></td><td>Tek Örneklem Oran z-testi</td><td>Tek Yönlü (Sol)</td><td>Efsanevi Pokémon oranı %10’dan düşük müdür?</td><td>H₀: p ≥ 0,10<br>H₁: p &lt; 0,10</td></tr>
-    <tr><td><b>T3</b></td><td>Bağımsız İki Örneklem t-testi (Welch)</td><td>Tek Yönlü (Sağ)</td><td>Efsanevi Pokémon’ların ortalama Total gücü normal olanlardan yüksek midir?</td><td>H₀: μ₁ ≤ μ₂<br>H₁: μ₁ &gt; μ₂</td></tr>
-    <tr><td><b>T4</b></td><td>Bağımlı İki Örneklem t-testi</td><td>Çift Yönlü</td><td>Aynı Pokémon’un Defense ve Sp. Def ortalamaları farklı mıdır?</td><td>H₀: μ<sub>d</sub> = 0<br>H₁: μ<sub>d</sub> ≠ 0</td></tr>
-    <tr><td><b>T5</b></td><td>İki Örneklem Oran z-testi</td><td>Çift Yönlü</td><td>Gen 1–3 ve Gen 4–6 arasında çift tipli Pokémon oranı farklı mıdır?</td><td>H₀: p₁ = p₂<br>H₁: p₁ ≠ p₂</td></tr>
+    <tr><td>T1</td><td>Tek Örneklem Ortalama t-Testi</td><td>Çift Yönlü</td><td>Ortalama HP değeri 70'ten farklı mıdır?</td><td>H<sub>0</sub>: μ = 70<br>H<sub>1</sub>: μ ≠ 70</td></tr>
+    <tr><td>T2</td><td>Tek Örneklem Oran z-Testi</td><td>Tek Yönlü (Sol)</td><td>Efsanevi Pokémon oranı %10'dan düşük müdür?</td><td>H<sub>0</sub>: p ≥ 0.10<br>H<sub>1</sub>: p &lt; 0.10</td></tr>
+    <tr><td>T3</td><td>Bağımsız İki Örneklem t-Testi (Welch)</td><td>Tek Yönlü (Sağ)</td><td>Efsanevi Pokémon'ların ortalama Total gücü normal olanlardan yüksek midir?</td><td>H<sub>0</sub>: μ<sub>1</sub> ≤ μ<sub>2</sub><br>H<sub>1</sub>: μ<sub>1</sub> &gt; μ<sub>2</sub></td></tr>
+    <tr><td>T4</td><td>Bağımlı İki Örneklem t-Testi</td><td>Çift Yönlü</td><td>Aynı Pokémon'un Defense ve Sp. Def ortalamaları farklı mıdır?</td><td>H<sub>0</sub>: μ<sub>d</sub> = 0<br>H<sub>1</sub>: μ<sub>d</sub> ≠ 0</td></tr>
+    <tr><td>T5</td><td>İki Örneklem Oran z-Testi</td><td>Çift Yönlü</td><td>Gen 1-3 ve Gen 4-6 arasında çift tipli oranı farklı mıdır?</td><td>H<sub>0</sub>: p<sub>1</sub> = p<sub>2</sub><br>H<sub>1</sub>: p<sub>1</sub> ≠ p<sub>2</sub></td></tr>
   </tbody>
 </table>
 
-<h3>3.1 Hesaplama ve Kütüphane Doğrulama İlkeleri</h3>
+<p class="subhead">Hesaplama ve Doğrulama İlkeleri:</p>
 <ul>
-  <li><b>Elle Formül Kodlama:</b> Tüm örneklem ortalamaları, varyanslar (<code>n − 1</code> Bessel düzeltmesi), standart hatalar, serbestlik dereceleri (Welch–Satterthwaite dahil), test istatistikleri, kritik değerler ve p-değerleri <code>stats_core.py</code> içinde açık matematiksel formüllerle kodlanmıştır.</li>
-  <li><b>Kütüphane Eşleştirme &amp; Parametre Kontrolü:</b> PDF Bölüm 12’deki uyarıya uygun olarak hazır fonksiyonların varsayılan parametreleri kontrol edilmiştir. Özellikle <code>statsmodels.proportions_ztest</code> tek örneklemde varsayılan olarak <code>prop_var=False</code> (p̂(1−p̂)) kullandığından ders formülüyle birebir örtüşmesi için <b><code>prop_var=0.10</code></b> (p₀(1−p₀)) parametresi verilmiştir. Bağımsız t-testinde ise Levene varyans testi p &lt; 0,001 verdiği için <code>equal_var=False</code> (Welch) tercih edilmiştir.</li>
-  <li><b>Normallik ve CLT:</b> Örneklem büyüklükleri tüm testlerde 30’un çok üzerinde olduğundan (<code>n₁ = 65</code>, <code>n₂ = 735</code>, <code>n = 800</code>), ham dağılımlar çarpık olsa dahi <b>Merkezi Limit Teoremi (CLT)</b> gereği örneklem ortalamaları yaklaşık normal kabul edilmiştir.</li>
+  <li><b>Elle Formül Kodlama:</b> Tüm istatistikler, standart hatalar, serbestlik dereceleri, kritik değerler ve p-değerleri <i>stats_core.py</i> dosyasında açık matematiksel formüllerle kodlanmıştır (örneklem varyansı için n - 1 Bessel düzeltmesi kullanılmıştır).</li>
+  <li><b>Hazır Kütüphane Kontrolü:</b> Elde edilen değerler <i>scipy.stats</i> ve <i>statsmodels</i> ile doğrulanmıştır. Özellikle tek örneklem oran testinde <i>proportions_ztest</i> fonksiyonunun varsayılan olarak paydada p̂(1 - p̂) kullanması nedeniyle, ders formülündeki p<sub>0</sub>(1 - p<sub>0</sub>) ifadesiyle birebir uyum için <b>prop_var = 0.10</b> parametresi verilmiştir. Bağımsız iki örneklem testinde Levene testi varyansların farklı olduğunu gösterdiğinden (p &lt; 0.001) Welch düzeltmesi (<b>equal_var = False</b>) seçilmiştir.</li>
+  <li><b>Merkezi Limit Teoremi (CLT):</b> Tüm örneklem büyüklükleri 30'un çok üzerinde olduğundan (n<sub>1</sub> = 65, n<sub>2</sub> = 735, n = 800), ham dağılımlarda çarpıklık görülse dahi örneklem ortalamalarının dağılımı CLT gereği yaklaşık normal kabul edilmiştir.</li>
 </ul>
 
-<!-- BÖLÜM 4: 5 HİPOTEZ TESTİ (HER BİRİ AYRI SAYFADA) -->
-{test_sections}
+<!-- BÖLÜM 4 -->
+<h2 style="page-break-before: always; margin-top: 0;">4. Hipotez Testlerinin Uygulanması</h2>
+<p class="body no-indent" style="margin-bottom: -4pt;">
+  Aşağıdaki alt bölümlerde beş hipotez testinin her biri yönergede belirtilen 11 adımın tamamını kapsayacak biçimde
+  sunulmuştur. T1 testi hemen aşağıdan devam etmekte olup diğer testler okunabilirlik açısından kendi sayfasında yer almaktadır.
+</p>
+{test_sections.replace('class="test-section"', 'class="keep-together" style="margin-top:10pt;"', 1)}
 
-<!-- BÖLÜM 5: KARŞILAŞTIRMALI ANALİZ -->
-<h2 class="sec-title page-break-before">5. Karşılaştırmalı Analiz (α = 0,01; 0,05; 0,10) ve Genel Değerlendirme</h2>
-<p>
-  Tablo aşağıda beş hipotez testinin tamamı için elle hesaplanan değerler, kütüphane doğrulama farkları ve üç farklı anlamlılık
-  düzeyindeki kararları özetlemektedir:
+<!-- BÖLÜM 5 -->
+<h2 style="page-break-before: always;">5. Karşılaştırmalı Analiz (α = 0.01, 0.05, 0.10) ve Genel Değerlendirme</h2>
+<p class="body">
+  Uygulanan beş hipotez testinin elle hesaplanan test istatistikleri, hazır kütüphane doğrulama değerleri,
+  mutlak farkları ve üç farklı anlamlılık düzeyindeki istatistiksel kararları aşağıdaki tabloda toplu olarak
+  karşılaştırılmıştır.
 </p>
 
-<table class="data-table center-cells">
+<table class="classic-table compact">
   <thead>
     <tr>
-      <th>ID</th><th>Test</th><th>Yön</th><th>Elle İst.</th><th>Küt. İst.</th><th>|Δ İst.|</th><th>p-değeri</th>
-      <th>α = 0,01</th><th>α = 0,05</th><th>α = 0,10</th>
+      <th>ID</th><th>Test</th><th>Yön</th><th>Elle İst.</th><th>Küt. İst.</th><th>|Δ İst.|</th><th>p-Değeri</th>
+      <th>α = 0.01</th><th>α = 0.05</th><th>α = 0.10</th>
     </tr>
   </thead>
   <tbody>{comp_rows}</tbody>
 </table>
 
-<h3>5.1 Anlamlılık Düzeyindeki Değişimin Karara Etkisi</h3>
+<p class="subhead">Anlamlılık Düzeyindeki (α) Değişimin Etkisi:</p>
 <ul>
-  <li><b>Genel İlke:</b> α büyüdükçe (0,01 → 0,05 → 0,10) ret bölgesi genişler, kritik değer sıfıra yaklaşır ve H₀’ı reddetmek kolaylaşır. Bu esneklik <b>Tip I hata</b> (doğru H₀’ı reddetme) olasılığını yükseltirken Tip II hata olasılığını düşürür.</li>
-  <li><b>T2 — Tek Örneklem Oran z-testi (p = 0,0385):</b> Sınırda bir p-değeri ürettiği için α seçimi kararı doğrudan çevirir. Katı α = 0,01 düzeyinde H₀ reddedilemezken; α = 0,05 ve α = 0,10 düzeylerinde H₀ reddedilir.</li>
-  <li><b>T4 — Bağımlı İki Örneklem t-testi (p = 0,0584):</b> Geleneksel α = 0,05 ve katı α = 0,01 düzeylerinde fiziksel–özel savunma farkı anlamlı bulunmaz; yalnızca esnek α = 0,10 düzeyinde H₀ reddedilir. Bu durum istatistiksel anlamlılık ile pratik etki büyüklüğünün (Cohen’s d = 0,067) aynı şey olmadığını açıkça gösterir.</li>
-  <li><b>Karar Değişmeyen Testler (T1, T3, T5):</b> T3’te kanıt son derece güçlü (p = 4,68×10⁻⁴⁷), T1 (p = 0,4119) ve T5’te (p = 0,2243) ise zayıf olduğundan α’yı 0,01–0,10 arasında değiştirmek sonucu etkilememiştir.</li>
+  <li><b>Genel Eğilim:</b> Anlamlılık düzeyi büyüdükçe (0.01 → 0.05 → 0.10) ret bölgesi genişlemekte, kritik eşikler sıfıra yaklaşmakta ve H<sub>0</sub> hipotezinin reddedilmesi kolaylaşmaktadır. Bunun karşılığında Tip I hata (doğru H<sub>0</sub>'ı yanlışlıkla reddetme) riski artarken Tip II hata olasılığı azalmaktadır.</li>
+  <li><b>T2 (Tek Örneklem Oran z-Testi, p = 0.0385):</b> Sınırda bir p-değeri elde edildiği için α seçimi kararı doğrudan değiştirmektedir. Katı α = 0.01 düzeyinde H<sub>0</sub> reddedilemezken α = 0.05 ve α = 0.10 düzeylerinde H<sub>0</sub> reddedilmektedir.</li>
+  <li><b>T4 (Bağımlı İki Örneklem t-Testi, p = 0.0584):</b> Geleneksel α = 0.05 ve katı α = 0.01 düzeylerinde fiziksel ve özel savunma arasındaki ≈2 puanlık fark istatistiksel olarak anlamlı değildir; yalnızca esnek α = 0.10 düzeyinde H<sub>0</sub> reddedilmektedir. Ayrıca pratik etki büyüklüğünün (Cohen's d = 0.067) oldukça düşük olması, istatistiksel anlamlılık ile pratik önemin ayrı değerlendirilmesi gerektiğini göstermektedir.</li>
+  <li><b>Kararı Değişmeyen Testler (T1, T3, T5):</b> T3 testinde kanıt son derece güçlü olduğu için (p = 4.68e-47) tüm α düzeylerinde H<sub>0</sub> reddedilmiştir. T1 (p = 0.4119) ve T5 (p = 0.2243) testlerinde ise kanıt zayıf olduğundan α değişimi sonucu etkilememiştir.</li>
 </ul>
 
-<h3>5.2 Sınırda Testler (T2 ve T4) İçin α = 0,01 / 0,05 / 0,10 Teorik Dağılım Karşılaştırması</h3>
-<div class="tri-row">
-  <figure><img src="{paths['T2_a01']}" alt="T2 a=0.01"><figcaption>T2 — α = 0,01 (Reddedilemez)</figcaption></figure>
-  <figure><img src="{paths['T2_a05']}" alt="T2 a=0.05"><figcaption>T2 — α = 0,05 (Reddedilir)</figcaption></figure>
-  <figure><img src="{paths['T2_a10']}" alt="T2 a=0.10"><figcaption>T2 — α = 0,10 (Reddedilir)</figcaption></figure>
+<p class="subhead">Sınırda Testler (T2 ve T4) İçin Teorik Dağılım Karşılaştırması:</p>
+<div class="fig-tri">
+  <figure><img src="{paths['T2_a01']}" alt="T2 alpha 0.01"><figcaption>T2, α = 0.01 (Reddedilemez)</figcaption></figure>
+  <figure><img src="{paths['T2_a05']}" alt="T2 alpha 0.05"><figcaption>T2, α = 0.05 (Reddedilir)</figcaption></figure>
+  <figure><img src="{paths['T2_a10']}" alt="T2 alpha 0.10"><figcaption>T2, α = 0.10 (Reddedilir)</figcaption></figure>
 </div>
-<div class="tri-row">
-  <figure><img src="{paths['T4_a01']}" alt="T4 a=0.01"><figcaption>T4 — α = 0,01 (Reddedilemez)</figcaption></figure>
-  <figure><img src="{paths['T4_a05']}" alt="T4 a=0.05"><figcaption>T4 — α = 0,05 (Reddedilemez)</figcaption></figure>
-  <figure><img src="{paths['T4_a10']}" alt="T4 a=0.10"><figcaption>T4 — α = 0,10 (Reddedilir)</figcaption></figure>
+<div class="fig-tri">
+  <figure><img src="{paths['T4_a01']}" alt="T4 alpha 0.01"><figcaption>T4, α = 0.01 (Reddedilemez)</figcaption></figure>
+  <figure><img src="{paths['T4_a05']}" alt="T4 alpha 0.05"><figcaption>T4, α = 0.05 (Reddedilemez)</figcaption></figure>
+  <figure><img src="{paths['T4_a10']}" alt="T4 alpha 0.10"><figcaption>T4, α = 0.10 (Reddedilir)</figcaption></figure>
 </div>
 
-<h3>5.3 Bulguların Genel Özeti ve Kısıtlar</h3>
-<p>
-  Araştırma bulguları Pokémon tasarımında <b>efsanevi karakterlerin açık bir toplam güç üstünlüğüne</b> sahip olduğunu (T3, +220,2 puan),
-  efsanevi oranının %95 güvende %10’un altında tutulduğunu (T2, %8,13), ortalama HP’nin 70 ile uyumlu olduğunu (T1),
-  fiziksel ve özel savunma dengesinin oldukça yakın olup sadece α = 0,10’da marjinal farklılık gösterdiğini (T4) ve
-  nesiller ilerledikçe çift tipli oranının istatistiksel olarak anlamlı biçimde değişmediğini (T5) ortaya koymuştur.
-  Tüm elle hesaplamalar <code>scipy.stats</code> ve <code>statsmodels</code> ile makine hassasiyetinde doğrulanmıştır.
+<p class="subhead">Genel Sonuç:</p>
+<p class="body">
+  Elde edilen istatistiksel bulgular, Pokémon tasarımında efsanevi karakterlerin normal karakterlere kıyasla belirgin bir
+  toplam güç üstünlüğüne sahip olduğunu (T3, ortalama fark +220.17 puan), efsanevi Pokémon oranının %95 güven düzeyinde
+  %10'un altında kaldığını (T2, %8.125), ortalama HP değerinin 70 referans değeriyle uyumlu olduğunu (T1), fiziksel ve
+  özel savunma değerlerinin birbirine oldukça yakın olduğunu (T4) ve nesiller ilerledikçe çift tipli Pokémon oranının
+  istatistiksel açıdan anlamlı biçimde değişmediğini (T5) ortaya koymuştur.
 </p>
 
-<!-- BÖLÜM 6 & 7: KAYNAKÇA VE KATKILAR -->
-<h2 class="sec-title">6. Kaynakça</h2>
-<ol style="font-size:8.6pt; margin:1.5mm 0 4mm 5mm;">
-  <li>Barradas, A. (2016). <i>Pokémon with stats</i> [Veri seti]. Kaggle. Erişim: <a href="{DATASET_URL}">{DATASET_URL}</a></li>
-  <li>BLM2011 İstatistik ve Olasılık Hesapları Ders Notları (Yıldız Teknik Üniversitesi, 2026).</li>
-  <li>Montgomery, D. C., &amp; Runger, G. C. (2018). <i>Applied Statistics and Probability for Engineers</i> (7th ed.). Wiley.</li>
-  <li>Virtanen, P. et al. (2020). SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. <i>Nature Methods</i>, 17, 261–272.</li>
-  <li>Seabold, S., &amp; Perktold, J. (2010). Statsmodels: Econometric and Statistical Modeling with Python. <i>Proceedings of the 9th Python in Science Conference</i>.</li>
-  <li>Streamlit Documentation — <a href="https://docs.streamlit.io">https://docs.streamlit.io</a></li>
-</ol>
-
-<h2 class="sec-title">7. Grup Üyelerinin Projeye Katkıları</h2>
-<table class="data-table compact">
-  <thead><tr><th style="width:26%">Grup Üyesi</th><th style="width:16%">Katkı (%)</th><th>Sorumluluklar</th></tr></thead>
-  <tbody>
-    <tr>
-      <td><b>{html.escape(STUDENT_1_NAME)}</b><br><span class="muted">{html.escape(STUDENT_1_ID)}</span></td>
-      <td style="text-align:center;">%50</td>
-      <td>Veri seti seçimi ve ön işleme, betimsel istatistikler, T1–T3 hipotez testlerinin elle formül kodlaması, rapor ve video sunumu.</td>
-    </tr>
-    <tr>
-      <td><b>{html.escape(STUDENT_2_NAME)}</b><br><span class="muted">{html.escape(STUDENT_2_ID)}</span></td>
-      <td style="text-align:center;">%50</td>
-      <td>Veri görselleştirmeleri, T4–T5 testleri ve kütüphane doğrulamaları, PokéStat Lab arayüzü, rapor düzenleme ve video sunumu.</td>
-    </tr>
-  </tbody>
-</table>
-
-<p class="small" style="margin-top:4mm; text-align:center;">
-  <b>Ek Teslim Bilgisi:</b> Kaynak kodlar (<code>app.py</code>, <code>stats_core.py</code>, <code>charts.py</code>, <code>build_report.py</code>,
-  <code>data/Pokemon.csv</code>, <code>requirements.txt</code>, <code>README.md</code>) proje arşivi içinde sunulmuştur.
-</p>
+<!-- BÖLÜM 6 -->
+<div class="keep-together">
+  <h2>6. Grup Üyelerinin Projeye Katkıları</h2>
+  <table class="classic-table left-align compact">
+    <thead><tr><th style="width:28%">Grup Üyesi</th><th style="width:14%">Katkı</th><th>Sorumluluklar</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>{html.escape(STUDENT_1_NAME)}</b> ({html.escape(STUDENT_1_ID)})</td>
+        <td style="text-align:center;">%50</td>
+        <td>Veri seti seçimi ve ön işleme, betimsel istatistikler, T1-T3 hipotez testlerinin elle formül kodlaması, rapor ve video sunumu.</td>
+      </tr>
+      <tr>
+        <td><b>{html.escape(STUDENT_2_NAME)}</b> ({html.escape(STUDENT_2_ID)})</td>
+        <td style="text-align:center;">%50</td>
+        <td>Veri görselleştirmeleri, T4-T5 testleri ve kütüphane doğrulamaları, PokéStat Lab arayüzü, rapor düzenleme ve video sunumu.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="body no-indent" style="font-size: 9pt; margin-top: 6pt;">
+    <b>Kaynak Kod ve Arayüz:</b> Projenin tüm kaynak kodları (<i>app.py</i>, <i>stats_core.py</i>, <i>charts.py</i>,
+    <i>data/Pokemon.csv</i>, <i>requirements.txt</i>, <i>baslat.bat</i>, <i>README.md</i>) teslim arşivinde ve
+    <a href="{GITHUB_URL}">{GITHUB_URL}</a> adresinde yer almaktadır.
+  </p>
+</div>
 
 </body>
 </html>
@@ -641,7 +853,7 @@ def main() -> None:
     ver_df = verify_descriptive_against_pandas(df)
     results = run_all_tests(df)
 
-    print("1) Grafikler üretiliyor...")
+    print("1) Klasik akademik grafikler üretiliyor...")
     paths = generate_all_assets(df, results)
 
     print("2) HTML rapor yazılıyor...")
