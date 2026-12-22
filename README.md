@@ -3,7 +3,7 @@
 **Konu:** Pokémon Veri Seti (`abcsds/pokemon`, `n = 800`) üzerinde betimsel istatistikler, 5 temel hipotez testi (elle matematiksel formül kodlaması + `scipy`/`statsmodels` doğrulaması), teorik dağılım grafikleri ve `α = 0,01 / 0,05 / 0,10` karşılaştırmalı analizi.
 
 - **Veri Seti Kaynağı:** https://www.kaggle.com/datasets/abcsds/pokemon
-- **Canlı Arayüz (Streamlit Cloud):** `[DEPLOY_SONRASI_LINK_BURAYA]` *(Uygulama uzun süre kullanılmadığında uyku moduna geçebilir; ekrandaki **"Wake up"** butonuna tıklamanız yeterlidir, ~15 saniyede açılır.)*
+- **Canlı Arayüz (Streamlit Cloud):** `https://blm2011proje2401101224011026-hsvli6zkregsaog2xrspck.streamlit.app/` 
 
 ## Kurulum ve Arayüzün Çalıştırılması (Yerel)
 
