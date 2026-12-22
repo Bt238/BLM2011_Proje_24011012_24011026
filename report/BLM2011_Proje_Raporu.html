@@ -18,7 +18,7 @@
     margin: 0;
   }
 
-  /* Kapak Sayfası - Klasik YTÜ Bilgisayar Mühendisliği Formatı */
+  /* Kapak Sayfası - YTÜ Bilgisayar Mühendisliği Formatı */
   .cover {
     height: 266mm;
     display: flex;
@@ -82,10 +82,10 @@
     page-break-after: avoid;
   }
   p.subhead {
-    font-size: 10.2pt;
+    font-size: 9.8pt;
     font-weight: bold;
     text-indent: 0;
-    margin: 7pt 0 2.5pt 0;
+    margin: 6pt 0 2pt 0;
     break-after: avoid;
     page-break-after: avoid;
   }
@@ -115,14 +115,14 @@
     padding-left: 7mm;
   }
   li {
-    margin-bottom: 2.5pt;
+    margin-bottom: 2.2pt;
     text-align: justify;
   }
   ul.tight-list li {
     margin-bottom: 1.8pt;
   }
 
-  /* Düz Siyah Çerçeveli Klasik Word Tabloları */
+  /* Tablolar */
   table.classic-table {
     width: 100%;
     border-collapse: collapse;
@@ -225,14 +225,6 @@
   .test-section h3 {
     margin-top: 2pt;
   }
-  p.subhead {
-    font-size: 9.8pt;
-    font-weight: bold;
-    text-indent: 0;
-    margin: 5pt 0 2pt 0;
-    break-after: avoid;
-    page-break-after: avoid;
-  }
   .keep-together {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -269,63 +261,68 @@
     <p><b>İsimler:</b> Bilgehan Taşdelen / Yağmur Cüre</p>
     <p><b>Öğrenci Numaraları:</b> 24011012 / 24011026</p>
     <p><b>Veri Seti Linki:</b> <a href="https://www.kaggle.com/datasets/abcsds/pokemon">https://www.kaggle.com/datasets/abcsds/pokemon</a></p>
-    <p><b>GitHub Deposu:</b> <a href="https://github.com/Bt238/BLM2011_Proje_24011012_24011026">https://github.com/Bt238/BLM2011_Proje_24011012_24011026</a></p>
     <p><b>Canlı Arayüz Linki:</b> <a href="https://blm2011proje2401101224011026-hsvli6zkregsaog2xrspck.streamlit.app/">https://blm2011proje2401101224011026-hsvli6zkregsaog2xrspck.streamlit.app/</a></p>
-    <p><b>Teslim Tarihi:</b> 27 Aralık 2026</p>
   </div>
 </div>
 
 <!-- BÖLÜM 1 -->
-<h2>1. Kullanılan Veri Setinin Tanıtımı ve Ön İşleme</h2>
+<h2>1. Veri seti ve ön işleme</h2>
 <p class="body">
-  Bu projenin ilk aşamasında Kaggle platformundan açık erişimli olarak temin edilen <b>Pokémon with stats</b>
-  (abcsds/pokemon, Alberto Barradas) veri seti incelenmiştir. Veri setine
-  <a href="https://www.kaggle.com/datasets/abcsds/pokemon">https://www.kaggle.com/datasets/abcsds/pokemon</a> bağlantısından ulaşılabilmektedir. Veri seti 1. nesilden 6. nesle kadar
-  yer alan Pokémon karakterlerinin temel savaş istatistiklerini, birincil ve ikincil tiplerini, nesil bilgilerini
-  ve efsanevi (Legendary) olma durumlarını içermektedir.
+  Bu çalışmada Alberto Barradas tarafından Kaggle'da paylaşılan "Pokémon with stats" (abcsds/pokemon) veri setini
+  kullandık: <a href="https://www.kaggle.com/datasets/abcsds/pokemon">https://www.kaggle.com/datasets/abcsds/pokemon</a>.
+  Dosya, 1. nesilden 6. nesle kadar olan Pokémon karakterlerinin temel savaş istatistiklerini, birincil ve ikincil
+  tiplerini, nesil numarasını ve efsanevi (Legendary) olup olmadıklarını tutuyor.
 </p>
 <p class="body">
-  Veri seti toplam <b>800 gözlem</b> ve <b>13 ham sütundan</b> oluşmaktadır;
-  dolayısıyla proje yönergesindeki en az 100 gözlem şartı fazlasıyla sağlanmaktadır. Bu 800 kaydın
-  <b>721</b> tanesi benzersiz Pokédex (#) numarasına sahipken, kalan <b>79</b>
-  satır Mega (48 adet) ve diğer alternatif formlardan oluşmaktadır.
+  Tabloda 800 satır ve 13 ham sütun var; proje yönergesindeki en az 100 gözlem koşulunu
+  rahatça karşılıyor. Bu 800 kaydın 721'i benzersiz Pokédex (#) numarasına ait.
+  Kalan 79 satır ise Mega evrimleri (48 satır) ve diğer alternatif formları içeriyor.
 </p>
 
-<p class="table-caption">Veri Setindeki Değişkenler ve Türleri:</p>
+<p class="table-caption">Değişkenler ve türleri</p>
 <table class="classic-table left-align compact">
   <thead>
-    <tr><th style="width:20%">Değişken</th><th style="width:20%">Değişken Türü</th><th>Açıklama</th></tr>
+    <tr><th style="width:20%">Değişken</th><th style="width:20%">Tür</th><th>Açıklama</th></tr>
   </thead>
   <tbody>
-    <tr><td>#</td><td>Ayrık Sayısal (Kimlik)</td><td>Pokédex numarası (1-721). Mega ve alternatif formlar aynı numarayı paylaşır.</td></tr>
-    <tr><td>Name</td><td>Kategorik (Nominal)</td><td>Pokémon veya alternatif form adı (800 benzersiz isim).</td></tr>
-    <tr><td>Type 1</td><td>Kategorik (Nominal)</td><td>Birincil element tipi (toplam 18 farklı sınıf).</td></tr>
-    <tr><td>Type 2</td><td>Kategorik (Nominal)</td><td>İkincil element tipi (414 dolu, 386 boş).</td></tr>
-    <tr><td>Total</td><td>Nicel (Oran)</td><td>Altı temel savaş özelliğinin toplamı (180-780).</td></tr>
-    <tr><td>HP, Attack, Defense, Sp. Atk, Sp. Def, Speed</td><td>Nicel (Oran)</td><td>Can puanı, fiziksel ve özel saldırı/savunma, hız değerleri.</td></tr>
-    <tr><td>Generation</td><td>Kategorik (Ordinal)</td><td>Karakterin tanıtıldığı nesil (1-6).</td></tr>
-    <tr><td>Legendary</td><td>Kategorik (İkili)</td><td>Efsanevi durumu (True: 65 [%8.125], False: 735 [%91.875]).</td></tr>
-    <tr><td>Has_Type2 / Gen_Group</td><td>Kategorik (Türetilmiş)</td><td>Hipotez testleri için oluşturulan çift tiplilik ve Gen 1-3 / Gen 4-6 grupları.</td></tr>
+    <tr><td>#</td><td>Ayrık sayısal (kimlik)</td><td>Pokédex numarası (1-721). Mega ve alternatif formlar aynı numarayı paylaşır.</td></tr>
+    <tr><td>Name</td><td>Kategorik (nominal)</td><td>Pokémon veya alternatif form adı (800 benzersiz isim).</td></tr>
+    <tr><td>Type 1</td><td>Kategorik (nominal)</td><td>Birincil element tipi (18 farklı sınıf).</td></tr>
+    <tr><td>Type 2</td><td>Kategorik (nominal)</td><td>İkincil element tipi (414 dolu, 386 boş).</td></tr>
+    <tr><td>Total</td><td>Nicel (oran)</td><td>Altı temel savaş özelliğinin toplamı (180-780).</td></tr>
+    <tr><td>HP, Attack, Defense, Sp. Atk, Sp. Def, Speed</td><td>Nicel (oran)</td><td>Can puanı, fiziksel ve özel saldırı/savunma, hız değerleri.</td></tr>
+    <tr><td>Generation</td><td>Kategorik (ordinal)</td><td>Karakterin tanıtıldığı nesil (1-6).</td></tr>
+    <tr><td>Legendary</td><td>Kategorik (ikili)</td><td>Efsanevi durumu (True: 65 [%8.125], False: 735 [%91.875]).</td></tr>
+    <tr><td>Has_Type2 / Gen_Group</td><td>Kategorik (türetilmiş)</td><td>Testler için oluşturulan çift tiplilik ve Gen 1-3 / Gen 4-6 grupları.</td></tr>
   </tbody>
 </table>
 
-<p class="subhead">Veri Ön İşleme ve Veri Kalitesi Kontrolleri:</p>
-<ul>
-  <li><b>Eksik Değerler:</b> Type 2 dışındaki sütunlarda eksik değer bulunmamaktadır (0). Type 2 içindeki 386 boş hücre kayıp veri olmayıp Pokémon'un tek tipli olduğunu gösterdiğinden "Yok (Tek Tipli)" olarak etiketlenmiş ve analizde kullanılmak üzere <b>Has_Type2</b> ikili sütunu türetilmiştir.</li>
-  <li><b>Tekrarlı Kayıtlar ve Alt Formlar:</b> İsim bazında tekrar eden satır yoktur (0). Ancak 79 satır aynı Pokédex numarasına ait Mega (48) veya alternatif form (Deoxys, Rotom, Kyurem vb.) olduğundan, bağımsızlık varsayımı üzerindeki etkiyi kontrol etmek amacıyla her hipotez testinin sonunda 721 benzersiz temel form üzerinde duyarlılık kontrolü verilmiştir.</li>
-  <li><b>Tutarlılık Kontrolü:</b> 800 satırın 799'unda <b>Total = HP + Attack + Defense + Sp. Atk + Sp. Def + Speed</b> eşitliği sağlanmaktadır. Yalnızca Kaggle kaynaklı <b>GengarMega Gengar</b> (#94) satırında Total değeri 600 iken alt istatistiklerin toplamı 580 çıkmaktadır (kaynak dosyada Sp. Def değerinin 75 yazılmasından kaynaklanır). Ham veriye müdahale etmemek adına bu kayıt değiştirilmeden burada raporlanmıştır.</li>
-</ul>
-
-<!-- BÖLÜM 2 -->
-<h2>2. Betimsel İstatistikler ve Veri Görselleştirme</h2>
+<p class="subhead">Ön işleme ve kalite kontrolleri</p>
 <p class="body">
-  Hipotez testlerine geçmeden önce nicel değişkenlerin tamamı için aritmetik ortalama, medyan (Q2), örneklem varyansı
-  (n - 1 ile, ddof = 1), standart sapma, minimum ve maksimum değerler, çeyrekler (Q1, Q2, Q3), çeyrekler açıklığı (IQR),
-  aykırı değer sayıları ve çarpıklık değerleri doğrudan matematiksel formüller kodlanarak hesaplanmıştır. Elde edilen
-  sonuçlar pandas kütüphanesiyle doğrulanmış olup en büyük mutlak fark <b>3.64e-12</b> mertebesindedir.
+  Type 2 dışındaki sütunlarda eksik değer yok. Type 2'deki 386 boş hücre ise veri kaybından değil,
+  ilgili Pokémon'un tek tipli olmasından kaynaklanıyor; bu hücreleri "Yok (Tek Tipli)" olarak etiketledik ve testlerde
+  kullanmak üzere Has_Type2 adlı ikili sütunu türettik.
+</p>
+<p class="body">
+  İsim bazında yinelenen kayıt yok; buna karşılık 79 satır mevcut bir Pokédex numarasının Mega
+  (48) ya da alternatif formu (Deoxys, Rotom, Kyurem vb.). Bunun bağımsızlık varsayımına etkisini görmek
+  için her hipotez testinin sonuna yalnızca 721 benzersiz temel form üzerinde yapılan duyarlılık
+  kontrolünü ekledik. Tutarlılık kontrolünde ise 800 satırın 799'unda Total = HP + Attack + Defense + Sp. Atk +
+  Sp. Def + Speed eşitliği tutuyor. Tek istisna Kaggle dosyasındaki GengarMega Gengar (#94) satırı: Total 600 yazılmış,
+  altı istatistiğin toplamı ise 580 (Sp. Def sütununa 75 girilmesinden kaynaklanıyor). Ham veriyi değiştirmemek için bu
+  kaydı olduğu gibi bırakıp not düştük.
 </p>
 
-<p class="table-caption">Nicel Değişkenlere Ait Betimsel İstatistik Tablosu:</p>
+<!-- BÖLÜM 2 -->
+<h2>2. Betimsel istatistikler ve grafikler</h2>
+<p class="body">
+  Hipotez testlerinden önce tüm nicel sütunların aritmetik ortalama, medyan (Q2), örneklem varyansı (n - 1 ile,
+  ddof = 1), standart sapma, min-max, çeyrekler (Q1, Q2, Q3), çeyrekler açıklığı (IQR), aykırı değer sayısı ve
+  çarpıklık değerlerini doğrudan formüllerle hesapladık. pandas ile karşılaştırdığımızda en büyük mutlak fark
+  3.64e-12 çıktı.
+</p>
+
+<p class="table-caption">Nicel değişkenlerin betimsel istatistikleri</p>
 <table class="classic-table compact">
   <thead>
     <tr>
@@ -346,28 +343,31 @@
   <figcaption>Şekil 2: Total ve temel altı özelliğin kutu grafikleri (1.5 × IQR aykırı değer tespiti).</figcaption>
 </figure>
 
-<p class="subhead">Grafik Yorumu:</p>
-<ul>
-  <li><b>Simetrik ve Hafif Çarpık Değişkenler:</b> Total değişkeni oldukça simetrik bir dağılıma sahiptir (çarpıklık = 0.15) ve IQR yöntemine göre hiç aykırı değer içermemektedir. Speed değişkeni ise hafif sağa çarpıktır (0.36) ve yalnızca 2 aykırı gözlem barındırmaktadır.</li>
-  <li><b>Belirgin Sağa Çarpıklık ve Aykırı Değerler:</b> HP (çarpıklık = 1.57, 19 aykırı değer) ve Defense (çarpıklık = 1.16, 13 aykırı değer) belirgin biçimde sağa çarpıktır. Bu durum Blissey (HP = 255), Chansey (HP = 250), SteelixMega (Defense = 230) ve Shuckle (Defense = 230) gibi tek bir alana odaklanmış uç karakterlerden kaynaklanmaktadır. Attack, Sp. Atk ve Sp. Def değişkenleri ise orta düzeyde sağa çarpık yapıdadır (7-10 aykırı değer).</li>
-</ul>
+<p class="subhead">Grafik yorumu</p>
+<p class="body">
+  Total dağılımı neredeyse simetrik (çarpıklık 0.15) ve IQR kuralına göre aykırı değer içermiyor. Speed hafif sağa
+  çarpık (0.36), yalnızca 2 aykırı gözlem var. Buna karşılık HP (çarpıklık 1.57, 19 aykırı değer) ve Defense
+  (1.16, 13 aykırı değer) sağa çarpık. Bu kuyruğu Blissey (HP = 255), Chansey (HP = 250), SteelixMega
+  (Defense = 230) ve Shuckle (Defense = 230) gibi tek bir statta uç değere sahip karakterler oluşturuyor. Attack,
+  Sp. Atk ve Sp. Def orta düzeyde sağa çarpık ve 7-10 aykırı değer taşıyor.
+</p>
 
 <div class="keep-together">
-  <p class="table-caption">HP Değişkenindeki En Uç Aykırı Değerler (Üst Sınır = 125.0):</p>
+  <p class="table-caption">HP değişkenindeki en uç aykırı değerler (üst sınır = 125.0)</p>
   <table class="classic-table compact" style="width:78%; margin:3pt auto 8pt auto;">
     <thead><tr><th>#</th><th>İsim</th><th>Type 1</th><th>Nesil</th><th>Sınıf</th><th>HP</th></tr></thead>
     <tbody><tr><td>242</td><td>Blissey</td><td>Normal</td><td>2</td><td>Normal</td><td>255</td></tr><tr><td>113</td><td>Chansey</td><td>Normal</td><td>1</td><td>Normal</td><td>250</td></tr><tr><td>202</td><td>Wobbuffet</td><td>Psychic</td><td>2</td><td>Normal</td><td>190</td></tr><tr><td>321</td><td>Wailord</td><td>Water</td><td>3</td><td>Normal</td><td>170</td></tr><tr><td>594</td><td>Alomomola</td><td>Water</td><td>5</td><td>Normal</td><td>165</td></tr><tr><td>143</td><td>Snorlax</td><td>Normal</td><td>1</td><td>Normal</td><td>160</td></tr></tbody>
   </table>
 </div>
 
-<h3>2.1 Değişkenler Arası Kovaryans ve Korelasyon</h3>
+<h3>2.1 Kovaryans ve korelasyon</h3>
 <p class="body">
-  Nicel değişkenlerin birlikte değişim yönünü ve gücünü incelemek amacıyla örneklem kovaryans matrisi
-  Cov(X, Y) = Σ(x<sub>i</sub> - x̄)(y<sub>i</sub> - ȳ) / (n - 1) bağıntısıyla hesaplanmış ve Pearson korelasyon
-  katsayılarıyla birlikte görselleştirilmiştir.
+  Nicel değişkenlerin birlikte nasıl değiştiğini görmek için örneklem kovaryans matrisini
+  Cov(X, Y) = Σ(x<sub>i</sub> - x̄)(y<sub>i</sub> - ȳ) / (n - 1) formülüyle hesapladık ve Pearson korelasyon
+  matrisiyle yan yana çizdik.
 </p>
 
-<p class="table-caption">Örneklem Kovaryans Matrisi:</p>
+<p class="table-caption">Örneklem kovaryans matrisi</p>
 <table class="classic-table compact">
   <thead><tr><th></th><th>Total</th><th>HP</th><th>Attack</th><th>Defense</th><th>Sp. Atk</th><th>Sp. Def</th><th>Speed</th></tr></thead>
   <tbody><tr><td>Total</td><td>14391.1</td><td>1895.4</td><td>2866.6</td><td>2292.4</td><td>2933.3</td><td>2391.6</td><td>2007.8</td></tr><tr><td>HP</td><td>1895.4</td><td>652.0</td><td>350.1</td><td>190.8</td><td>302.8</td><td>269.3</td><td>130.6</td></tr><tr><td>Attack</td><td>2866.6</td><td>350.1</td><td>1053.5</td><td>444.0</td><td>421.0</td><td>238.8</td><td>359.6</td></tr><tr><td>Defense</td><td>2292.4</td><td>190.8</td><td>444.0</td><td>972.4</td><td>228.1</td><td>443.1</td><td>13.8</td></tr><tr><td>Sp. Atk</td><td>2933.3</td><td>302.8</td><td>421.0</td><td>228.1</td><td>1070.7</td><td>458.5</td><td>449.8</td></tr><tr><td>Sp. Def</td><td>2391.6</td><td>269.3</td><td>238.8</td><td>443.1</td><td>458.5</td><td>773.8</td><td>208.0</td></tr><tr><td>Speed</td><td>2007.8</td><td>130.6</td><td>359.6</td><td>13.8</td><td>449.8</td><td>208.0</td><td>844.5</td></tr></tbody>
@@ -378,386 +378,408 @@
   <figcaption>Şekil 3: Örneklem kovaryans matrisi (sol) ve Pearson korelasyon matrisi (sağ).</figcaption>
 </figure>
 
-<p class="subhead">Kovaryans ve Korelasyon Yorumu:</p>
+<p class="subhead">Yorum</p>
 <p class="body">
-  Tüm değişken çiftleri arasında pozitif kovaryans gözlenmektedir; yani bir istatistik yükseldiğinde diğerleri de
-  ortalama olarak artış eğilimindedir. Total ile en yüksek doğrusal ilişki Sp. Atk (Cov = 2933.3, r = 0.75) ve Attack
-  (Cov = 2866.6, r = 0.74) arasındadır. En zayıf ilişki ise Defense ile Speed arasındadır (Cov = 13.8, r = 0.02); bu durum
-  oyun dengesinde yüksek savunmalı tank karakterlerin genellikle düşük hızda tasarlandığını göstermektedir. Ayrıca
-  Defense ve Sp. Def arasındaki r = 0.51 düzeyindeki pozitif korelasyon, T4 bağımlı t-testinin tercih edilmesini
-  sayısal olarak desteklemektedir.
+  Bütün değişken çiftlerinde kovaryans pozitif; bir özellik arttığında diğerleri de ortalama olarak artma
+  eğiliminde. Total ile en yüksek doğrusal ilişki Sp. Atk (Cov = 2933.3, r = 0.75) ve Attack (Cov = 2866.6,
+  r = 0.74) sütunlarında çıkıyor. En zayıf bağ ise Defense ile Speed arasında (Cov = 13.8, r = 0.02); savunması
+  yüksek karakterler oyun dengesi gereği genelde yavaş tasarlanıyor. Defense ve Sp. Def arasındaki r = 0.51
+  korelasyonu, T4 testinde bağımlı örneklem t-testi kullanmamızın gerekçelerinden biri.
 </p>
 
-<h3>2.2 Kategorik Değişkenlerin Görselleştirilmesi</h3>
+<h3>2.2 Kategorik değişkenler</h3>
 <figure class="single-tall">
   <img src="../assets/categorical_overview.png" alt="Kategorik değişken grafikleri">
   <figcaption>Şekil 4: Type 1 dağılımı, nesil sayıları, efsanevi oranı ve nesil gruplarına göre çift tiplilik yüzdeleri.</figcaption>
 </figure>
 <p class="body">
-  Birincil tip dağılımında en kalabalık sınıf Water (112), ardından Normal (98), Grass (70) ve Bug (69) gelmektedir;
-  en az temsil edilen sınıf ise Flying (4) tipidir. Toplam 800 Pokémon'un 65 tanesi (%8.125) efsanevidir.
-  İlk üç nesilde (Gen 1-3) çift tipli Pokémon oranı %49.8 iken son üç nesilde (Gen 4-6) %54.1'e çıkmıştır; bu farkın
-  istatistiksel olarak anlamlı olup olmadığı T5 testiyle sınanmıştır.
+  Birincil tipte en fazla Pokémon Water (112) sınıfında yer alıyor; bunu Normal (98), Grass (70) ve Bug (69)
+  izliyor. En az temsil edilen tip Flying (4). 800 kaydın 65'i (%8.125) efsanevi. İlk üç nesilde (Gen 1-3)
+  çift tipli oranı %49.8 iken son üç nesilde (Gen 4-6) %54.1'e çıkmış; bu artışın istatistiksel olarak anlamlı
+  olup olmadığını T5 ile test ettik.
 </p>
 
 <!-- BÖLÜM 3 -->
-<h2>3. Araştırma Soruları ve Kullanılan İstatistiksel Yöntemler</h2>
+<h2>3. Araştırma soruları ve yöntemler</h2>
 <p class="body">
-  Ödev yönergesinde talep edilen beş farklı hipotez testinin her biri için bir araştırma sorusu oluşturulmuştur.
-  Soruların bir kısmı çift yönlü (T1, T4, T5), bir kısmı ise tek yönlü sol kuyruk (T2) ve sağ kuyruk (T3) olarak
-  kurgulanmıştır.
+  Yönergede istenen beş hipotez testinin her biri için ayrı bir soru hazırladık. T1, T4 ve T5 çift yönlü;
+  T2 sol kuyruklu, T3 ise sağ kuyruklu olarak kuruldu. Tüm testleri α = 0.01, α = 0.05 ve α = 0.10 düzeylerinde
+  değerlendirdik; her testteki ana teorik dağılım grafiği α = 0.05 için çizildi.
 </p>
 
 <table class="classic-table left-align compact">
   <thead>
-    <tr><th style="width:6%">ID</th><th style="width:23%">Hipotez Testi</th><th style="width:16%">Yön</th><th>Araştırma Sorusu</th><th style="width:18%">Hipotezler</th></tr>
+    <tr><th style="width:6%">ID</th><th style="width:23%">Hipotez testi</th><th style="width:16%">Yön</th><th>Araştırma sorusu</th><th style="width:18%">Hipotezler</th></tr>
   </thead>
   <tbody>
-    <tr><td>T1</td><td>Tek Örneklem Ortalama t-Testi</td><td>Çift Yönlü</td><td>Ortalama HP değeri 70'ten farklı mıdır?</td><td>H<sub>0</sub>: μ = 70<br>H<sub>1</sub>: μ ≠ 70</td></tr>
-    <tr><td>T2</td><td>Tek Örneklem Oran z-Testi</td><td>Tek Yönlü (Sol)</td><td>Efsanevi Pokémon oranı %10'dan düşük müdür?</td><td>H<sub>0</sub>: p ≥ 0.10<br>H<sub>1</sub>: p &lt; 0.10</td></tr>
-    <tr><td>T3</td><td>Bağımsız İki Örneklem t-Testi (Welch)</td><td>Tek Yönlü (Sağ)</td><td>Efsanevi Pokémon'ların ortalama Total gücü normal olanlardan yüksek midir?</td><td>H<sub>0</sub>: μ<sub>1</sub> ≤ μ<sub>2</sub><br>H<sub>1</sub>: μ<sub>1</sub> &gt; μ<sub>2</sub></td></tr>
-    <tr><td>T4</td><td>Bağımlı İki Örneklem t-Testi</td><td>Çift Yönlü</td><td>Aynı Pokémon'un Defense ve Sp. Def ortalamaları farklı mıdır?</td><td>H<sub>0</sub>: μ<sub>d</sub> = 0<br>H<sub>1</sub>: μ<sub>d</sub> ≠ 0</td></tr>
-    <tr><td>T5</td><td>İki Örneklem Oran z-Testi</td><td>Çift Yönlü</td><td>Gen 1-3 ve Gen 4-6 arasında çift tipli oranı farklı mıdır?</td><td>H<sub>0</sub>: p<sub>1</sub> = p<sub>2</sub><br>H<sub>1</sub>: p<sub>1</sub> ≠ p<sub>2</sub></td></tr>
+    <tr><td>T1</td><td>Tek örneklem ortalama t-testi</td><td>Çift yönlü</td><td>Ortalama HP değeri 70'ten farklı mıdır?</td><td>H<sub>0</sub>: μ = 70<br>H<sub>1</sub>: μ ≠ 70</td></tr>
+    <tr><td>T2</td><td>Tek örneklem oran z-testi</td><td>Tek yönlü (sol)</td><td>Efsanevi Pokémon oranı %10'dan düşük müdür?</td><td>H<sub>0</sub>: p ≥ 0.10<br>H<sub>1</sub>: p &lt; 0.10</td></tr>
+    <tr><td>T3</td><td>Bağımsız iki örneklem t-testi (Welch)</td><td>Tek yönlü (sağ)</td><td>Efsanevi Pokémon'ların ortalama Total gücü normal olanlardan yüksek midir?</td><td>H<sub>0</sub>: μ<sub>1</sub> ≤ μ<sub>2</sub><br>H<sub>1</sub>: μ<sub>1</sub> &gt; μ<sub>2</sub></td></tr>
+    <tr><td>T4</td><td>Bağımlı iki örneklem t-testi</td><td>Çift yönlü</td><td>Aynı Pokémon'un Defense ve Sp. Def ortalamaları farklı mıdır?</td><td>H<sub>0</sub>: μ<sub>d</sub> = 0<br>H<sub>1</sub>: μ<sub>d</sub> ≠ 0</td></tr>
+    <tr><td>T5</td><td>İki örneklem oran z-testi</td><td>Çift yönlü</td><td>Gen 1-3 ve Gen 4-6 arasında çift tipli oranı farklı mıdır?</td><td>H<sub>0</sub>: p<sub>1</sub> = p<sub>2</sub><br>H<sub>1</sub>: p<sub>1</sub> ≠ p<sub>2</sub></td></tr>
   </tbody>
 </table>
 
-<p class="subhead">Hesaplama ve Doğrulama İlkeleri:</p>
-<ul>
-  <li><b>Elle Formül Kodlama:</b> Tüm istatistikler, standart hatalar, serbestlik dereceleri, kritik değerler ve p-değerleri <i>stats_core.py</i> dosyasında açık matematiksel formüllerle kodlanmıştır (örneklem varyansı için n - 1 Bessel düzeltmesi kullanılmıştır).</li>
-  <li><b>Hazır Kütüphane Kontrolü:</b> Elde edilen değerler <i>scipy.stats</i> ve <i>statsmodels</i> ile doğrulanmıştır. Özellikle tek örneklem oran testinde <i>proportions_ztest</i> fonksiyonunun varsayılan olarak paydada p̂(1 - p̂) kullanması nedeniyle, ders formülündeki p<sub>0</sub>(1 - p<sub>0</sub>) ifadesiyle birebir uyum için <b>prop_var = 0.10</b> parametresi verilmiştir. Bağımsız iki örneklem testinde Levene testi varyansların farklı olduğunu gösterdiğinden (p &lt; 0.001) Welch düzeltmesi (<b>equal_var = False</b>) seçilmiştir.</li>
-  <li><b>Merkezi Limit Teoremi (CLT):</b> Tüm örneklem büyüklükleri 30'un çok üzerinde olduğundan (n<sub>1</sub> = 65, n<sub>2</sub> = 735, n = 800), ham dağılımlarda çarpıklık görülse dahi örneklem ortalamalarının dağılımı CLT gereği yaklaşık normal kabul edilmiştir.</li>
-</ul>
-
-<!-- BÖLÜM 4 -->
-<h2 style="page-break-before: always; margin-top: 0;">4. Hipotez Testlerinin Uygulanması</h2>
-<p class="body no-indent" style="margin-bottom: -4pt;">
-  Aşağıdaki alt bölümlerde beş hipotez testinin her biri yönergede belirtilen 11 adımın tamamını kapsayacak biçimde
-  sunulmuştur. T1 testi hemen aşağıdan devam etmekte olup diğer testler okunabilirlik açısından kendi sayfasında yer almaktadır.
+<p class="subhead">Hesaplama ve doğrulama</p>
+<p class="body">
+  Test istatistiklerini, standart hataları, serbestlik derecelerini, kritik değerleri ve p-değerlerini önce
+  <i>stats_core.py</i> dosyasında açık formüllerle yazdık (örneklem varyansında n - 1 Bessel düzeltmesi kullanıldı).
+  Ardından sonuçları <i>scipy.stats</i> ve <i>statsmodels</i> çıktılarıyla karşılaştırdık. Tek örneklem oran testinde
+  <i>proportions_ztest</i> varsayılan olarak paydada p̂(1 - p̂) kullandığı için ders formülündeki p<sub>0</sub>(1 - p<sub>0</sub>)
+  değerini almak adına prop_var = 0.10 parametresini geçtik. Bağımsız iki örneklem testinde Levene testi
+  varyansların eşit olmadığını gösterdi (p &lt; 0.001), bu yüzden Welch düzeltmesi (equal_var = False) seçildi.
+  Bütün örneklem boyutları 30'un üstünde olduğundan (n<sub>1</sub> = 65, n<sub>2</sub> = 735, n = 800), ham verideki
+  çarpıklığa rağmen Merkezi Limit Teoremi (CLT) uyarınca örneklem ortalamaları yaklaşık normal kabul edildi.
 </p>
 
-    <section class="keep-together" style="margin-top:10pt;">
-      <h3>4.1 T1: Tek Örneklem t-Testi (Pokémon Ortalama HP Değeri vs. μ₀ = 70)</h3>
+<!-- BÖLÜM 4 -->
+<h2 style="page-break-before: always; margin-top: 0;">4. Hipotez testleri</h2>
+<p class="body no-indent" style="margin-bottom: -4pt;">
+  Beş test de yönergedeki 11 adımla aşağıda verildi. T2-T5 testleri sayfa düzeni için kendi sayfasında başlıyor.
+</p>
 
-      <ul class="tight-list">
-        <li><b>Araştırma Sorusu:</b> Pokémon veri setindeki ortalama HP değeri 70 değerinden anlamlı biçimde farklı mıdır?</li>
-        <li><b>Hipotezler:</b> H₀: μ = 70 &nbsp; ve &nbsp; H₁: μ ≠ 70</li>
-        <li><b>Test Yönü:</b> Çift Yönlü</li>
-        <li><b>Test Seçimi ve Gerekçesi:</b> Tek bir nicel değişkenin ortalaması sabit bir referans değerle (μ₀) karşılaştırılmaktadır. Kitle standart sapması (σ) bilinmediğinden z-testi yerine tek örneklem t-testi seçilmiştir.</li>
-      </ul>
+<!-- T1 -->
+<section class="keep-together" style="margin-top:10pt;">
+  <h3>4.1 T1: Tek örneklem t-testi (ortalama HP vs. μ<sub>0</sub> = 70)</h3>
 
-      <p class="subhead">Varsayımların İncelenmesi:</p>
-      <ul class="tight-list"><li><b>Ölçüm düzeyi ve veri türü (Sağlandı):</b> HP sürekli/oran ölçekli nicel değişkendir (eksik gözlem yok, n = 800).</li><li><b>Rastgelelik ve bağımsızlık (Kısmen (Notlandı)):</b> 800 satırın 721&#x27;i benzersiz Pokédex numarasıdır; 79 satır Mega/alternatif formdur. Sonuç duyarlılığı ayrıca 721 benzersiz form üzerinde doğrulanmıştır.</li><li><b>Normallik / Merkezi Limit Teoremi (CLT ile Sağlandı):</b> Ham dağılım sağa çarpıktır (çarpıklık = 1.568, 19 aykırı değer, Shapiro-Wilk W = 0.9158, p = 1.15e-20). Ancak örneklem çok büyük olduğundan (n = 800 ≫ 30) Merkezi Limit Teoremi gereği örneklem ortalamasının dağılımı yaklaşık normaldir.</li><li><b>Kitle standart sapmasının (σ) bilinmemesi (t-testi Gerekli):</b> σ bilinmediğinden örneklem standart sapması s kullanılır ve dağılım t(df = n - 1) olur.</li></ul>
+  <ul class="tight-list">
+    <li><b>Araştırma sorusu:</b> Veri setindeki ortalama HP değeri 70'ten anlamlı biçimde farklı mıdır?</li>
+    <li><b>Hipotezler:</b> H<sub>0</sub>: μ = 70 &nbsp; ve &nbsp; H<sub>1</sub>: μ ≠ 70</li>
+    <li><b>Test yönü:</b> Çift yönlü</li>
+    <li><b>Test seçimi:</b> Tek bir nicel değişkenin ortalaması sabit bir referansla (μ<sub>0</sub> = 70) karşılaştırılıyor. Kitle standart sapması (σ) bilinmediği için z-testi yerine tek örneklem t-testi uygulandı.</li>
+  </ul>
 
-      <p class="subhead">Anlamlılık Düzeyi, Formül ve Hesaplama:</p>
-      <p class="body">
-        Bu test α = 0.01, α = 0.05 ve α = 0.10 anlamlılık düzeylerinde değerlendirilmiş olup ana dağılım grafiği
-        α = 0.05 için çizdirilmiştir. Kullanılan test istatistiği formülü aşağıdadır:
-      </p>
-      <p class="formula">t = (x̄ - μ<sub>0</sub>) / (s / √n), &nbsp;&nbsp; df = n - 1</p>
-      <p class="body">n = 800, x̄ = 69.259, μ<sub>0</sub> = 70, s<sup>2</sup> = 652.019, s = 25.535, SE = 0.9028, df = 799 sonucunda <b>t = -0.8211</b> ve %95 güven aralığı [67.49, 71.03] olarak bulunmuştur.</p>
-      <p class="body">
-        Hazır kütüphane doğrulaması (<b>scipy.stats.ttest_1samp</b>) ile elde edilen değerler
-        t = -0.8211 ve p = 0.4119 şeklindedir
-        (elle hesaplama ile mutlak fark: |Δt| = 0.00e+00).
-        Varsayılan df = n - 1 ve ddof = 1 ile elle formüle birebir eşdeğerdir.
-      </p>
+  <p class="subhead">Varsayımlar</p>
+  <ul class="tight-list">
+    <li>Ölçüm düzeyi (sağlandı): HP oran ölçekli nicel bir değişken; eksik gözlem yok (n = 800).</li>
+    <li>Rastgelelik ve bağımsızlık (kısmen): 800 satırın 721'i benzersiz Pokédex numarası; 79 satır Mega veya alternatif form. Duyarlılık kontrolü 721 temel form üzerinde de yapıldı.</li>
+    <li>Normallik (CLT ile sağlandı): Ham dağılım sağa çarpık (çarpıklık 1.568, 19 aykırı değer, Shapiro-Wilk W = 0.9158, p = 1.15e-20). n = 800 ≫ 30 olduğundan CLT gereği örneklem ortalamasının dağılımı yaklaşık normal.</li>
+    <li>σ bilinmiyor (t dağılımı gerekli): Kitle standart sapması yerine örneklem standart sapması s ve t(df = n - 1) dağılımı kullanıldı.</li>
+  </ul>
 
-      <p class="subhead">Kritik Değerler, Ret Bölgeleri, p-Değeri ve İstatistiksel Karar Tablosu:</p>
-      <table class="classic-table compact">
-        <thead>
-          <tr>
-            <th>α</th>
-            <th>Kritik Değer</th>
-            <th>Ret Bölgesi</th>
-            <th>p-Değeri</th>
-            <th>Kritik Değer Yöntemi</th>
-            <th>p-Değeri Yöntemi</th>
-            <th>Karar</th>
-          </tr>
-        </thead>
-        <tbody><tr><td>0.01</td><td>±2.5820</td><td>t &lt; -2.5820 veya t &gt; 2.5820</td><td>0.4119</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.05</td><td>±1.9629</td><td>t &lt; -1.9629 veya t &gt; 1.9629</td><td>0.4119</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.10</td><td>±1.6468</td><td>t &lt; -1.6468 veya t &gt; 1.6468</td><td>0.4119</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr></tbody>
-      </table>
+  <p class="subhead">Formül ve hesaplama</p>
+  <p class="formula">t = (x̄ - μ<sub>0</sub>) / (s / √n), &nbsp;&nbsp; df = n - 1</p>
+  <p class="body">
+    n = 800, x̄ = 69.259, μ<sub>0</sub> = 70, s<sup>2</sup> = 652.019, s = 25.535,
+    SE = 0.9028 ve df = 799 değerleriyle <b>t = -0.8211</b> bulundu
+    (%95 GA: [67.49, 71.03]). <i>scipy.stats.ttest_1samp</i> fonksiyonu (varsayılan
+    df = n - 1, ddof = 1) aynı sonucu verdi: t = -0.8211, p = 0.4119
+    (|Δt| = 0.00e+00).
+  </p>
 
-      <div class="fig-pair">
-        <figure>
-          <img src="../assets/T1_context.png" alt="T1 veri grafiği">
-          <figcaption>T1 Veri ve Referans/Grup Karşılaştırması</figcaption>
-        </figure>
-        <figure>
-          <img src="../assets/T1_dist_005.png" alt="T1 teorik dağılım grafiği">
-          <figcaption>T1 Teorik t-Dağılımı (α = 0.05)</figcaption>
-        </figure>
-      </div>
+  <p class="subhead">Karar tablosu</p>
+  <table class="classic-table compact">
+    <thead>
+      <tr>
+        <th>α</th><th>Kritik değer</th><th>Ret bölgesi</th><th>p-değeri</th>
+        <th>Kritik değer yöntemi</th><th>p-değeri yöntemi</th><th>Karar</th>
+      </tr>
+    </thead>
+    <tbody><tr><td>0.01</td><td>±2.5820</td><td>t &lt; -2.5820 veya t &gt; 2.5820</td><td>0.4119</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.05</td><td>±1.9629</td><td>t &lt; -1.9629 veya t &gt; 1.9629</td><td>0.4119</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.10</td><td>±1.6468</td><td>t &lt; -1.6468 veya t &gt; 1.6468</td><td>0.4119</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr></tbody>
+  </table>
 
-      <p class="subhead">Bulguların Yorumlanması:</p>
-      <p class="body">Örneklem ortalama HP değeri x̄ = 69.259 (s = 25.535, SE = 0.9028) olarak hesaplanmıştır. Referans μ₀ = 70 değerine olan fark yalnızca -0.741 birimdir (%95 GA: [67.49, 71.03]). Dolayısıyla p = 0.4119 değeri 0.01, 0.05 ve 0.10 düzeylerinin tamamından büyük olduğu için H₀ reddedilemez. Mevcut veri, Pokémon&#x27;ların ortalama HP değerinin 70&#x27;den anlamlı biçimde farklı olduğuna dair yeterli kanıt sunmamaktadır (Chansey=250 ve Blissey=255 gibi uç değerler medyan 65 iken ortalamayı 70 civarına çekmektedir).</p>
-      <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): x̄ = 68.380, t = -1.6828, p = 0.0928 → Aynı karar (H₀ reddedilemez).</p>
-    </section>
-    
-    <section class="test-section">
-      <h3>4.2 T2: Tek Örneklem Oran z-Testi (Efsanevi Pokémon Oranı &lt; %10 Testi)</h3>
+  <div class="fig-pair">
+    <figure>
+      <img src="../assets/T1_context.png" alt="T1 veri grafiği">
+      <figcaption>T1 veri ve referans karşılaştırması</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/T1_dist_005.png" alt="T1 teorik dağılım grafiği">
+      <figcaption>T1 teorik t-dağılımı (α = 0.05)</figcaption>
+    </figure>
+  </div>
 
-      <ul class="tight-list">
-        <li><b>Araştırma Sorusu:</b> Veri setindeki efsanevi (Legendary) Pokémon oranı %10&#x27;dan anlamlı biçimde düşük müdür?</li>
-        <li><b>Hipotezler:</b> H₀: p ≥ 0.10 &nbsp; ve &nbsp; H₁: p &lt; 0.10</li>
-        <li><b>Test Yönü:</b> Tek Yönlü (Sol Kuyruk)</li>
-        <li><b>Test Seçimi ve Gerekçesi:</b> Tek bir kategorik (ikili) değişkenin kitle oranı belirli bir eşik değerle (p₀ = 0.10) karşılaştırılmaktadır ve yönlü iddia (&#x27;%10&#x27;dan düşük&#x27;) sınanmaktadır. n·p₀ ve n·(1-p₀) ≥ 5 sağlandığından Binom dağılımına normal yaklaşım ile tek örneklem oran z-testi uygulanır.</li>
-      </ul>
+  <p class="subhead">Yorum</p>
+  <p class="body">
+    Örneklem ortalaması x̄ = 69.259 (s = 25.535, SE = 0.9028) ile μ<sub>0</sub> = 70 arasında
+    yalnızca -0.741 puanlık fark var (%95 GA: [67.49, 71.03]).
+    Hesaplanan p = 0.4119 değeri 0.01, 0.05 ve 0.10 düzeylerinin tamamından büyük olduğu için
+    H<sub>0</sub> reddedilemez. Mevcut veri, ortalama HP'nin 70'ten farklı olduğunu söylemek için yeterli kanıt vermiyor;
+    medyan 65 iken Chansey (250) ve Blissey (255) gibi uç gözlemler ortalamayı 70 civarına çekiyor.
+  </p>
+  <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): x̄ = 68.380, t = -1.6828, p = 0.0928; α = 0.01 ve α = 0.05 düzeylerinde karar değişmiyor (H<sub>0</sub> reddedilemez), ancak α = 0.10 düzeyinde H<sub>0</sub> reddediliyor (p = 0.0928 &lt; 0.10).</p>
+</section>
 
-      <p class="subhead">Varsayımların İncelenmesi:</p>
-      <ul class="tight-list"><li><b>İki sonuçlu (Bernoulli) değişken (Sağlandı):</b> Her Pokémon ya Efsanevi (1) ya da Normal (0) sınıfındadır.</li><li><b>Normal yaklaşım koşulu (n·p₀ ≥ 5 ve n·(1-p₀) ≥ 5) (Sağlandı):</b> n·p₀ = 800 × 0.10 = 80.0 ≥ 5 ve n·(1-p₀) = 800 × 0.90 = 720.0 ≥ 5. (Daha sıkı ≥ 10 kuralı da fazlasıyla sağlanır.)</li><li><b>Gözlemlerin bağımsızlığı (Kısmen (Notlandı)):</b> Alternatif formlar (Mega Mewtwo X/Y, Deoxys formları vb.) aynı Pokédex ID&#x27;sine sahiptir. Duyarlılık kontrolü 721 benzersiz temel form üzerinde de ayrıca verilmiştir.</li></ul>
+<!-- T2 -->
+<section class="test-section">
+  <h3>4.2 T2: Tek örneklem oran z-testi (efsanevi Pokémon oranı &lt; %10)</h3>
 
-      <p class="subhead">Anlamlılık Düzeyi, Formül ve Hesaplama:</p>
-      <p class="body">
-        Bu test α = 0.01, α = 0.05 ve α = 0.10 anlamlılık düzeylerinde değerlendirilmiş olup ana dağılım grafiği
-        α = 0.05 için çizdirilmiştir. Kullanılan test istatistiği formülü aşağıdadır:
-      </p>
-      <p class="formula">z = (p̂ - p<sub>0</sub>) / √[p<sub>0</sub> (1 - p<sub>0</sub>) / n]</p>
-      <p class="body">n = 800, x = 65, p̂ = 0.08125 (%8.125), p<sub>0</sub> = 0.10, SE<sub>0</sub> = 0.01061 sonucunda <b>z = -1.7678</b> olarak hesaplanmıştır.</p>
-      <p class="body">
-        Hazır kütüphane doğrulaması (<b>statsmodels...proportions_ztest (prop_var=p₀)</b>) ile elde edilen değerler
-        z = -1.7678 ve p = 0.0385 şeklindedir
-        (elle hesaplama ile mutlak fark: |Δz| = 0.00e+00).
-        Dikkat (PDF Bölüm 12): proportions_ztest varsayılan prop_var=False kullandığında paydada p̂(1-p̂)/n alır ve z = -1.9410, p = 0.0261 verir. Ders formülüne uymak için prop_var=0.10 ayarlanarak birebir eşleşme sağlanmıştır.
-      </p>
+  <ul class="tight-list">
+    <li><b>Araştırma sorusu:</b> Efsanevi (Legendary) Pokémon oranı %10'dan anlamlı biçimde düşük müdür?</li>
+    <li><b>Hipotezler:</b> H<sub>0</sub>: p ≥ 0.10 &nbsp; ve &nbsp; H<sub>1</sub>: p &lt; 0.10</li>
+    <li><b>Test yönü:</b> Tek yönlü (sol kuyruk)</li>
+    <li><b>Test seçimi:</b> İkili bir değişkenin kitle oranı belirli bir eşikle (p<sub>0</sub> = 0.10) ve tek yönlü iddia ile karşılaştırılıyor. Normal yaklaşım koşulu (n·p<sub>0</sub> ve n·(1 - p<sub>0</sub>) ≥ 5) sağlandığından tek örneklem oran z-testi uygulandı.</li>
+  </ul>
 
-      <p class="subhead">Kritik Değerler, Ret Bölgeleri, p-Değeri ve İstatistiksel Karar Tablosu:</p>
-      <table class="classic-table compact">
-        <thead>
-          <tr>
-            <th>α</th>
-            <th>Kritik Değer</th>
-            <th>Ret Bölgesi</th>
-            <th>p-Değeri</th>
-            <th>Kritik Değer Yöntemi</th>
-            <th>p-Değeri Yöntemi</th>
-            <th>Karar</th>
-          </tr>
-        </thead>
-        <tbody><tr><td>0.01</td><td>-2.3263</td><td>z &lt; -2.3263</td><td>0.0385</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.05</td><td>-1.6449</td><td>z &lt; -1.6449</td><td>0.0385</td><td>Red</td><td>Red</td><td><b>H₀ Reddedilir</b></td></tr><tr><td>0.10</td><td>-1.2816</td><td>z &lt; -1.2816</td><td>0.0385</td><td>Red</td><td>Red</td><td><b>H₀ Reddedilir</b></td></tr></tbody>
-      </table>
+  <p class="subhead">Varsayımlar</p>
+  <ul class="tight-list">
+    <li>İki sonuçlu (Bernoulli) değişken (sağlandı): Her Pokémon ya efsanevi (1) ya da normal (0) sınıfında.</li>
+    <li>Normal yaklaşım (sağlandı): n·p<sub>0</sub> = 800 × 0.10 = 80.0 ≥ 5 ve n·(1 - p<sub>0</sub>) = 800 × 0.90 = 720.0 ≥ 5 (≥ 10 kuralı da sağlanıyor).</li>
+    <li>Bağımsızlık (kısmen): Bazı alternatif formlar (Mega Mewtwo X/Y, Deoxys formları vb.) aynı Pokédex numarasını paylaşıyor; 721 temel form üzerinde duyarlılık kontrolü eklendi.</li>
+  </ul>
 
-      <div class="fig-pair">
-        <figure>
-          <img src="../assets/T2_context.png" alt="T2 veri grafiği">
-          <figcaption>T2 Veri ve Referans/Grup Karşılaştırması</figcaption>
-        </figure>
-        <figure>
-          <img src="../assets/T2_dist_005.png" alt="T2 teorik dağılım grafiği">
-          <figcaption>T2 Teorik z-Dağılımı (α = 0.05)</figcaption>
-        </figure>
-      </div>
+  <p class="subhead">Formül ve hesaplama</p>
+  <p class="formula">z = (p̂ - p<sub>0</sub>) / √[p<sub>0</sub> (1 - p<sub>0</sub>) / n]</p>
+  <p class="body">
+    n = 800, x = 65, p̂ = 0.08125 (%8.125), p<sub>0</sub> = 0.10 ve
+    SE<sub>0</sub> = 0.01061 değerleriyle <b>z = -1.7678</b> elde edildi. Doğrulama için
+    <i>statsmodels.stats.proportion.proportions_ztest</i> fonksiyonunu prop_var=0.10 ile çalıştırdık ve aynı
+    değerleri aldık: z = -1.7678, p = 0.0385
+    (|Δz| = 0.00e+00). Varsayılan prop_var=False ayarı paydada
+    p̂(1 - p̂)/n kullandığı için z = -1.9410 ve p = 0.0261 verir; ders
+    formülüyle eşleşmek adına prop_var=p<sub>0</sub> tercih edildi.
+  </p>
 
-      <p class="subhead">Bulguların Yorumlanması:</p>
-      <p class="body">800 Pokémon&#x27;un 65 tanesi efsanevidir (p̂ = 0.08125, yani %8.125). Tek yönlü test sonucunda z = -1.7678 ve p = 0.0385 bulunmuştur. Bu test, anlamlılık düzeyi (α) seçiminin kararı nasıl doğrudan değiştirdiğini gösteren çok öğretici bir örnektir: %95 güven düzeyinde (α = 0.05) ve α = 0.10&#x27;da efsanevi oranının %10&#x27;dan düşük olduğu sonucuna ulaşılırken, daha katı olan α = 0.01 düzeyinde Tip I hata riskinden kaçınıldığı için H₀ reddedilemez.</p>
-      <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): 46/721 = %6.38, z = -3.2400, p = 0.0006 → Tüm α düzeylerinde daha güçlü kanıtla H₀ reddedilir (çünkü bazı efsanevilerin birden fazla formu vardır: Deoxys, Kyurem, Mewtwo vb.).</p>
-    </section>
-    
-    <section class="test-section">
-      <h3>4.3 T3: Bağımsız İki Örneklem t-Testi (Efsanevi vs. Normal Pokémon Ortalama Total (Welch))</h3>
+  <p class="subhead">Karar tablosu</p>
+  <table class="classic-table compact">
+    <thead>
+      <tr>
+        <th>α</th><th>Kritik değer</th><th>Ret bölgesi</th><th>p-değeri</th>
+        <th>Kritik değer yöntemi</th><th>p-değeri yöntemi</th><th>Karar</th>
+      </tr>
+    </thead>
+    <tbody><tr><td>0.01</td><td>-2.3263</td><td>z &lt; -2.3263</td><td>0.0385</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.05</td><td>-1.6449</td><td>z &lt; -1.6449</td><td>0.0385</td><td>Red</td><td>Red</td><td><b>H<sub>0</sub> Reddedilir</b></td></tr><tr><td>0.10</td><td>-1.2816</td><td>z &lt; -1.2816</td><td>0.0385</td><td>Red</td><td>Red</td><td><b>H<sub>0</sub> Reddedilir</b></td></tr></tbody>
+  </table>
 
-      <ul class="tight-list">
-        <li><b>Araştırma Sorusu:</b> Efsanevi Pokémon&#x27;ların ortalama Total değeri Normal Pokémon&#x27;lardan anlamlı biçimde yüksek midir?</li>
-        <li><b>Hipotezler:</b> H₀: μ₁ ≤ μ₂ &nbsp; ve &nbsp; H₁: μ₁ &gt; μ₂</li>
-        <li><b>Test Yönü:</b> Tek Yönlü (Sağ Kuyruk)</li>
-        <li><b>Test Seçimi ve Gerekçesi:</b> Ayrık iki bağımsız grubun nicel ortalamaları karşılaştırılmaktadır ve kitle varyansları bilinmemektedir. Levene testi varyansların eşit olmadığını gösterdiği için (p &lt; 0.001, varyans oranı ≈ 3.07) serbestlik derecesi Welch-Satterthwaite formülüyle düzeltilen Welch bağımsız iki örneklem t-testi uygulanmıştır.</li>
-      </ul>
+  <div class="fig-pair">
+    <figure>
+      <img src="../assets/T2_context.png" alt="T2 veri grafiği">
+      <figcaption>T2 veri ve referans karşılaştırması</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/T2_dist_005.png" alt="T2 teorik dağılım grafiği">
+      <figcaption>T2 teorik z-dağılımı (α = 0.05)</figcaption>
+    </figure>
+  </div>
 
-      <p class="subhead">Varsayımların İncelenmesi:</p>
-      <ul class="tight-list"><li><b>İki bağımsız grup (Sağlandı):</b> Efsanevi (n₁ = 65) ve Normal (n₂ = 735) grupları birbirinden ayrık (ortak gözlem yok).</li><li><b>Normallik / Merkezi Limit Teoremi (CLT ile Sağlandı):</b> Her iki grubun örneklem büyüklüğü 30&#x27;un üzerindedir (n₁ = 65 ≥ 30, n₂ = 735 ≥ 30). CLT gereği her iki örneklem ortalaması yaklaşık normal dağılır.</li><li><b>Varyans homojenliği (Levene testi) (Sağlanmadı → Welch Seçildi):</b> s₁² = 3713.37 (s₁ = 60.94), s₂² = 11397.79 (s₂ = 106.76), varyans oranı = 3.07. Levene F = 33.6219, p = 9.6407e-09. Varyanslar anlamlı biçimde farklı olduğundan Welch t-testi (equal_var=False) tercih edilmiştir.</li></ul>
+  <p class="subhead">Yorum</p>
+  <p class="body">
+    800 Pokémon'un 65'i efsanevi (p̂ = 0.08125). Tek yönlü test z = -1.7678 ve
+    p = 0.0385 verdi. Bu testte α seçimi kararı doğrudan değiştiriyor: α = 0.05 ve α = 0.10
+    düzeylerinde oranın %10'dan düşük olduğu sonucuna varılırken, α = 0.01 düzeyinde Tip I hata eşiği daha katı olduğu
+    için H<sub>0</sub> reddedilemiyor.
+  </p>
+  <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): 46/721 = %6.38, z = -3.2400, p = 0.0006. Bazı efsanevilerin birden fazla formu (Deoxys, Kyurem, Mewtwo vb.) çıkarılınca H<sub>0</sub> üç α düzeyinde de reddediliyor (α = 0.05 ve α = 0.10'da karar aynı; α = 0.01'de karar değişiyor).</p>
+</section>
 
-      <p class="subhead">Anlamlılık Düzeyi, Formül ve Hesaplama:</p>
-      <p class="body">
-        Bu test α = 0.01, α = 0.05 ve α = 0.10 anlamlılık düzeylerinde değerlendirilmiş olup ana dağılım grafiği
-        α = 0.05 için çizdirilmiştir. Kullanılan test istatistiği formülü aşağıdadır:
-      </p>
-      <p class="formula">t = (x̄<sub>1</sub> - x̄<sub>2</sub>) / √(s<sub>1</sub><sup>2</sup>/n<sub>1</sub> + s<sub>2</sub><sup>2</sup>/n<sub>2</sub>), &nbsp;&nbsp; df = Welch-Satterthwaite</p>
-      <p class="body">n<sub>1</sub> = 65, x̄<sub>1</sub> = 637.38, s<sub>1</sub> = 60.94; n<sub>2</sub> = 735, x̄<sub>2</sub> = 417.21, s<sub>2</sub> = 106.76; SE = 8.5227, df = 102.80, Cohen's d = 2.12 sonucunda <b>t = 25.8336</b> elde edilmiştir.</p>
-      <p class="body">
-        Hazır kütüphane doğrulaması (<b>scipy.stats.ttest_ind (equal_var=False)</b>) ile elde edilen değerler
-        t = 25.8336 ve p = 4.68e-47 şeklindedir
-        (elle hesaplama ile mutlak fark: |Δt| = 0.00e+00).
-        Varyanslar homojen olmadığından scipy.stats.ttest_ind(..., equal_var=False) (Welch) ile doğrulanmıştır.
-      </p>
+<!-- T3 -->
+<section class="test-section">
+  <h3>4.3 T3: Bağımsız iki örneklem t-testi (efsanevi vs. normal Total, Welch)</h3>
 
-      <p class="subhead">Kritik Değerler, Ret Bölgeleri, p-Değeri ve İstatistiksel Karar Tablosu:</p>
-      <table class="classic-table compact">
-        <thead>
-          <tr>
-            <th>α</th>
-            <th>Kritik Değer</th>
-            <th>Ret Bölgesi</th>
-            <th>p-Değeri</th>
-            <th>Kritik Değer Yöntemi</th>
-            <th>p-Değeri Yöntemi</th>
-            <th>Karar</th>
-          </tr>
-        </thead>
-        <tbody><tr><td>0.01</td><td>2.3632</td><td>t &gt; 2.3632</td><td>4.68e-47</td><td>Red</td><td>Red</td><td><b>H₀ Reddedilir</b></td></tr><tr><td>0.05</td><td>1.6598</td><td>t &gt; 1.6598</td><td>4.68e-47</td><td>Red</td><td>Red</td><td><b>H₀ Reddedilir</b></td></tr><tr><td>0.10</td><td>1.2898</td><td>t &gt; 1.2898</td><td>4.68e-47</td><td>Red</td><td>Red</td><td><b>H₀ Reddedilir</b></td></tr></tbody>
-      </table>
+  <ul class="tight-list">
+    <li><b>Araştırma sorusu:</b> Efsanevi Pokémon'ların ortalama Total değeri normal Pokémon'lardan anlamlı biçimde yüksek midir?</li>
+    <li><b>Hipotezler:</b> H<sub>0</sub>: μ<sub>1</sub> ≤ μ<sub>2</sub> &nbsp; ve &nbsp; H<sub>1</sub>: μ<sub>1</sub> &gt; μ<sub>2</sub></li>
+    <li><b>Test yönü:</b> Tek yönlü (sağ kuyruk)</li>
+    <li><b>Test seçimi:</b> İki ayrık grubun nicel ortalamaları karşılaştırılıyor ve kitle varyansları bilinmiyor. Levene testi varyansların eşit olmadığını gösterdiği için (p &lt; 0.001, varyans oranı ≈ 3.07) Welch-Satterthwaite serbestlik dereceli Welch t-testi kullanıldı.</li>
+  </ul>
 
-      <div class="fig-pair">
-        <figure>
-          <img src="../assets/T3_context.png" alt="T3 veri grafiği">
-          <figcaption>T3 Veri ve Referans/Grup Karşılaştırması</figcaption>
-        </figure>
-        <figure>
-          <img src="../assets/T3_dist_005.png" alt="T3 teorik dağılım grafiği">
-          <figcaption>T3 Teorik t-Dağılımı (α = 0.05)</figcaption>
-        </figure>
-      </div>
+  <p class="subhead">Varsayımlar</p>
+  <ul class="tight-list">
+    <li>Bağımsız gruplar (sağlandı): Efsanevi (n<sub>1</sub> = 65) ve normal (n<sub>2</sub> = 735) gruplarında ortak gözlem yok.</li>
+    <li>Normallik (CLT ile sağlandı): İki grupta da n ≥ 30 (65 ve 735) olduğundan grup ortalamaları CLT gereği yaklaşık normal dağılır.</li>
+    <li>Varyans homojenliği (sağlanmadı, Welch seçildi): s<sub>1</sub><sup>2</sup> = 3713.37 (s<sub>1</sub> = 60.94), s<sub>2</sub><sup>2</sup> = 11397.79 (s<sub>2</sub> = 106.76), oran = 3.07. Levene F = 33.6219, p = 9.6407e-09. Bu nedenle equal_var = False kullanıldı.</li>
+  </ul>
 
-      <p class="subhead">Bulguların Yorumlanması:</p>
-      <p class="body">Efsanevi grubun ortalama Total değeri x̄₁ = 637.38 (s₁ = 60.94), Normal grubun ortalaması x̄₂ = 417.21 (s₂ = 106.76) olup fark +220.17 puandır (Cohen&#x27;s d = 2.12, çok büyük etki). Test istatistiği t = 25.8336 (df = 102.80) ve p = 4.679e-47 çıktığı için tüm anlamlılık düzeylerinde (0.01, 0.05, 0.10) H₀ çok güçlü biçimde reddedilir. Oyun tasarımına paralel olarak efsanevi Pokémon&#x27;lar istatistiksel açıdan açıkça daha yüksek toplam güce sahiptir. (Not: Karşılaştırma için Student t = 16.3861, p = 1.548e-52 de aynı sonucu verir.)</p>
-      <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form, 46 vs 675): x̄₁ = 620.22, x̄₂ = 404.16, t = 28.2669, p = 2.780e-43 → Karar değişmez (tüm α&#x27;larda H₀ reddedilir).</p>
-    </section>
-    
-    <section class="test-section">
-      <h3>4.4 T4: Bağımlı İki Örneklem t-Testi (Aynı Pokémon&#x27;da Defense vs. Sp. Def Farkı)</h3>
+  <p class="subhead">Formül ve hesaplama</p>
+  <p class="formula">t = (x̄<sub>1</sub> - x̄<sub>2</sub>) / √(s<sub>1</sub><sup>2</sup>/n<sub>1</sub> + s<sub>2</sub><sup>2</sup>/n<sub>2</sub>), &nbsp;&nbsp; df = Welch-Satterthwaite</p>
+  <p class="body">
+    n<sub>1</sub> = 65, x̄<sub>1</sub> = 637.38, s<sub>1</sub> = 60.94 ve
+    n<sub>2</sub> = 735, x̄<sub>2</sub> = 417.21, s<sub>2</sub> = 106.76 değerleriyle
+    SE = 8.5227, df = 102.80, Cohen's d = 2.12 ve
+    <b>t = 25.8336</b> hesaplandı. <i>scipy.stats.ttest_ind(..., equal_var=False)</i> ile doğrulamada
+    t = 25.8336, p = 4.68e-47 bulundu (|Δt| = 0.00e+00).
+  </p>
 
-      <ul class="tight-list">
-        <li><b>Araştırma Sorusu:</b> Aynı Pokémon&#x27;un fiziksel savunma (Defense) ile özel savunma (Sp. Def) değerleri arasında anlamlı bir ortalama fark var mıdır?</li>
-        <li><b>Hipotezler:</b> H₀: μ_d = 0 &nbsp; ve &nbsp; H₁: μ_d ≠ 0</li>
-        <li><b>Test Yönü:</b> Çift Yönlü</li>
-        <li><b>Test Seçimi ve Gerekçesi:</b> Karşılaştırılan Defense ve Sp. Def değerleri aynı 800 Pokémon üzerinden alındığı için iki örneklem birbirine bağımlıdır (aralarında r = 0.511 korelasyon vardır). Bağımsız t-testi bu korelasyonu yok sayıp hatalı standart hata üreteceğinden bağımlı (eşleştirilmiş) iki örneklem t-testi seçilmiştir.</li>
-      </ul>
+  <p class="subhead">Karar tablosu</p>
+  <table class="classic-table compact">
+    <thead>
+      <tr>
+        <th>α</th><th>Kritik değer</th><th>Ret bölgesi</th><th>p-değeri</th>
+        <th>Kritik değer yöntemi</th><th>p-değeri yöntemi</th><th>Karar</th>
+      </tr>
+    </thead>
+    <tbody><tr><td>0.01</td><td>2.3632</td><td>t &gt; 2.3632</td><td>4.68e-47</td><td>Red</td><td>Red</td><td><b>H<sub>0</sub> Reddedilir</b></td></tr><tr><td>0.05</td><td>1.6598</td><td>t &gt; 1.6598</td><td>4.68e-47</td><td>Red</td><td>Red</td><td><b>H<sub>0</sub> Reddedilir</b></td></tr><tr><td>0.10</td><td>1.2898</td><td>t &gt; 1.2898</td><td>4.68e-47</td><td>Red</td><td>Red</td><td><b>H<sub>0</sub> Reddedilir</b></td></tr></tbody>
+  </table>
 
-      <p class="subhead">Varsayımların İncelenmesi:</p>
-      <ul class="tight-list"><li><b>Eşleştirilmiş (bağımlı) ölçümler ve aynı ölçek (Sağlandı):</b> Her Pokémon için hem Defense hem Sp. Def aynı birey üzerinde, aynı puan ölçeğinde ölçülmüştür (r = 0.511, güçlü pozitif korelasyon → bağımlılığı doğrular).</li><li><b>Farkların (d = X₁ - X₂) normalliği / CLT (CLT ile Sağlandı):</b> Fark serisinin çarpıklığı = 0.754 (hafif sağa çarpık), Shapiro-Wilk W = 0.8844, p = 5.84e-24. Ancak n = 800 ≫ 30 olduğundan CLT gereği ortalama fark d̄&#x27;nin dağılımı yaklaşık normaldir.</li><li><b>Çiftler arası bağımsızlık (Kısmen (Notlandı)):</b> Alternatif formlar nedeniyle 721 benzersiz temel form üzerinde duyarlılık testi de eklenmiştir.</li></ul>
+  <div class="fig-pair">
+    <figure>
+      <img src="../assets/T3_context.png" alt="T3 veri grafiği">
+      <figcaption>T3 veri ve grup karşılaştırması</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/T3_dist_005.png" alt="T3 teorik dağılım grafiği">
+      <figcaption>T3 teorik t-dağılımı (α = 0.05)</figcaption>
+    </figure>
+  </div>
 
-      <p class="subhead">Anlamlılık Düzeyi, Formül ve Hesaplama:</p>
-      <p class="body">
-        Bu test α = 0.01, α = 0.05 ve α = 0.10 anlamlılık düzeylerinde değerlendirilmiş olup ana dağılım grafiği
-        α = 0.05 için çizdirilmiştir. Kullanılan test istatistiği formülü aşağıdadır:
-      </p>
-      <p class="formula">d<sub>i</sub> = x<sub>1i</sub> - x<sub>2i</sub>, &nbsp;&nbsp; t = (d̄ - 0) / (s<sub>d</sub> / √n), &nbsp;&nbsp; df = n - 1</p>
-      <p class="body">n = 800, x̄<sub>Defense</sub> = 73.84, x̄<sub>Sp.Def</sub> = 71.88, d̄ = 1.965, s<sub>d</sub> = 29.327, SE<sub>d</sub> = 1.0369, df = 799, r = 0.511 sonucunda <b>t = 1.8952</b> bulunmuştur.</p>
-      <p class="body">
-        Hazır kütüphane doğrulaması (<b>scipy.stats.ttest_rel</b>) ile elde edilen değerler
-        t = 1.8952 ve p = 0.0584 şeklindedir
-        (elle hesaplama ile mutlak fark: |Δt| = 4.44e-16).
-        d = Defense - Sp. Def üzerinde tek örneklem t-testiyle matematiksel olarak özdeştir.
-      </p>
+  <p class="subhead">Yorum</p>
+  <p class="body">
+    Efsanevi grubun ortalaması x̄<sub>1</sub> = 637.38 (s<sub>1</sub> = 60.94), normal grubun
+    ortalaması ise x̄<sub>2</sub> = 417.21 (s<sub>2</sub> = 106.76); aradaki fark
+    +220.17 puan (Cohen's d = 2.12). Test sonucu t = 25.8336
+    (df = 102.80) ve p = 4.679e-47 olduğundan üç α düzeyinde de H<sub>0</sub> reddedilir.
+    Beklendiği gibi efsanevi Pokémon'ların toplam gücü normallerden yüksek çıkıyor. Karşılaştırma için Student
+    t-testi de aynı yönde sonuç veriyor (t = 16.3861, p = 1.548e-52).
+  </p>
+  <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form, 46 vs 675): x̄<sub>1</sub> = 620.22, x̄<sub>2</sub> = 404.16, t = 28.2669, p = 2.780e-43; tüm α düzeylerinde karar aynı.</p>
+</section>
 
-      <p class="subhead">Kritik Değerler, Ret Bölgeleri, p-Değeri ve İstatistiksel Karar Tablosu:</p>
-      <table class="classic-table compact">
-        <thead>
-          <tr>
-            <th>α</th>
-            <th>Kritik Değer</th>
-            <th>Ret Bölgesi</th>
-            <th>p-Değeri</th>
-            <th>Kritik Değer Yöntemi</th>
-            <th>p-Değeri Yöntemi</th>
-            <th>Karar</th>
-          </tr>
-        </thead>
-        <tbody><tr><td>0.01</td><td>±2.5820</td><td>t &lt; -2.5820 veya t &gt; 2.5820</td><td>0.0584</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.05</td><td>±1.9629</td><td>t &lt; -1.9629 veya t &gt; 1.9629</td><td>0.0584</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.10</td><td>±1.6468</td><td>t &lt; -1.6468 veya t &gt; 1.6468</td><td>0.0584</td><td>Red</td><td>Red</td><td><b>H₀ Reddedilir</b></td></tr></tbody>
-      </table>
+<!-- T4 -->
+<section class="test-section">
+  <h3>4.4 T4: Bağımlı iki örneklem t-testi (aynı Pokémon'da Defense vs. Sp. Def)</h3>
 
-      <div class="fig-pair">
-        <figure>
-          <img src="../assets/T4_context.png" alt="T4 veri grafiği">
-          <figcaption>T4 Veri ve Referans/Grup Karşılaştırması</figcaption>
-        </figure>
-        <figure>
-          <img src="../assets/T4_dist_005.png" alt="T4 teorik dağılım grafiği">
-          <figcaption>T4 Teorik t-Dağılımı (α = 0.05)</figcaption>
-        </figure>
-      </div>
+  <ul class="tight-list">
+    <li><b>Araştırma sorusu:</b> Aynı Pokémon'un fiziksel savunma (Defense) ve özel savunma (Sp. Def) değerleri arasında anlamlı bir ortalama fark var mıdır?</li>
+    <li><b>Hipotezler:</b> H<sub>0</sub>: μ<sub>d</sub> = 0 &nbsp; ve &nbsp; H<sub>1</sub>: μ<sub>d</sub> ≠ 0</li>
+    <li><b>Test yönü:</b> Çift yönlü</li>
+    <li><b>Test seçimi:</b> İki ölçüm de aynı 800 Pokémon'dan alındığı için örneklemler bağımlı (aralarında r = 0.511 korelasyon var). Bağımsız t-testi bu bağımlılığı yok sayıp yanlış standart hata hesaplayacağından eşleştirilmiş (bağımlı) t-testi seçildi.</li>
+  </ul>
 
-      <p class="subhead">Bulguların Yorumlanması:</p>
-      <p class="body">Ortalama Defense = 73.84 ve ortalama Sp. Def = 71.88 olup ortalama fark d̄ = 1.965 (s_d = 29.327) olarak bulunmuştur (%95 GA: [-0.070, 4.000]). Test istatistiği t = 1.8952 ve çift yönlü p = 0.0584 değeridir. Klasik α = 0.05 ve sıkı α = 0.01 düzeylerinde bu ≈2 puanlık fark rastgele şanstan ayrılamadığı için H₀ reddedilemez; ancak daha esnek α = 0.10 düzeyinde H₀ reddedilerek fiziksel savunmanın özel savunmadan marjinal biçimde yüksek olduğu yorumu yapılabilir. (Etki pratikte oldukça küçüktür: Cohen&#x27;s d = 0.067.)</p>
-      <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): d̄ = 1.517, t = 1.4210, p = 0.1557 → Mega/alternatif formlar çıkarılınca fark biraz daha küçülür.</p>
-    </section>
-    
-    <section class="test-section">
-      <h3>4.5 T5: İki Örneklem Oran z-Testi (Gen 1–3 vs. Gen 4–6 Çift Tipli Pokémon Oranı)</h3>
+  <p class="subhead">Varsayımlar</p>
+  <ul class="tight-list">
+    <li>Eşleştirilmiş ölçümler ve aynı ölçek (sağlandı): Her kayıtta Defense ve Sp. Def aynı birey için aynı puan ölçeğinde tutuluyor (r = 0.511).</li>
+    <li>Farkların normalliği (CLT ile sağlandı): d = X<sub>1</sub> - X<sub>2</sub> serisinin çarpıklığı 0.754, Shapiro-Wilk W = 0.8844 ve p = 5.84e-24. n = 800 ≫ 30 olduğundan ortalama fark d̄'nin dağılımı CLT gereği yaklaşık normal.</li>
+    <li>Çiftler arası bağımsızlık (kısmen): Alternatif formların etkisini görmek için 721 benzersiz temel form üzerinde duyarlılık testi eklendi.</li>
+  </ul>
 
-      <ul class="tight-list">
-        <li><b>Araştırma Sorusu:</b> İlk üç nesil (Gen 1–3) ile son üç nesil (Gen 4–6) arasında çift tipli (Type 2 dolu) Pokémon oranı anlamlı biçimde farklı mıdır?</li>
-        <li><b>Hipotezler:</b> H₀: p₁ = p₂ &nbsp; ve &nbsp; H₁: p₁ ≠ p₂</li>
-        <li><b>Test Yönü:</b> Çift Yönlü</li>
-        <li><b>Test Seçimi ve Gerekçesi:</b> Birbirinden bağımsız iki nesil grubunun ikili bir özellik (&#x27;çift tipli olma&#x27;) bakımından oranları karşılaştırılmaktadır. H₀: p₁ = p₂ altında ortak birleştirilmiş oran (p̂_p) kullanılarak büyük örneklem normal yaklaşımıyla iki örneklem oran z-testi uygulanır.</li>
-      </ul>
+  <p class="subhead">Formül ve hesaplama</p>
+  <p class="formula">d<sub>i</sub> = x<sub>1i</sub> - x<sub>2i</sub>, &nbsp;&nbsp; t = (d̄ - 0) / (s<sub>d</sub> / √n), &nbsp;&nbsp; df = n - 1</p>
+  <p class="body">
+    n = 800, x̄<sub>Defense</sub> = 73.84, x̄<sub>Sp.Def</sub> = 71.88,
+    d̄ = 1.965, s<sub>d</sub> = 29.327, SE<sub>d</sub> = 1.0369,
+    df = 799 ve r = 0.511 değerlerinden <b>t = 1.8952</b> çıktı.
+    <i>scipy.stats.ttest_rel</i> sonucu t = 1.8952 ve p = 0.0584 verdi
+    (|Δt| = 4.44e-16); bu işlem d = Defense - Sp. Def serisine uygulanan tek
+    örneklem t-testiyle aynıdır.
+  </p>
 
-      <p class="subhead">Varsayımların İncelenmesi:</p>
-      <ul class="tight-list"><li><b>İki bağımsız grup ve ikili sonuç (Sağlandı):</b> Gen 1–3 (n₁ = 432) ve Gen 4–6 (n₂ = 368) ayrık nesil gruplarıdır; sonuç &#x27;Çift Tipli&#x27; (1) / &#x27;Tek Tipli&#x27; (0) şeklindedir.</li><li><b>Birleştirilmiş normal yaklaşım (beklenen frekanslar ≥ 5) (Sağlandı):</b> n₁·p̂_p = 223.6, n₁·(1-p̂_p) = 208.4, n₂·p̂_p = 190.4, n₂·(1-p̂_p) = 177.6 - dördü de 5&#x27;ten (hatta 10&#x27;dan) çok büyüktür.</li><li><b>Gözlem bağımsızlığı (Kısmen (Notlandı)):</b> Aynı Pokémon&#x27;un Mega/alternatif formları aynı nesilde yer alır; 721 benzersiz form kontrolü eklenmiştir.</li></ul>
+  <p class="subhead">Karar tablosu</p>
+  <table class="classic-table compact">
+    <thead>
+      <tr>
+        <th>α</th><th>Kritik değer</th><th>Ret bölgesi</th><th>p-değeri</th>
+        <th>Kritik değer yöntemi</th><th>p-değeri yöntemi</th><th>Karar</th>
+      </tr>
+    </thead>
+    <tbody><tr><td>0.01</td><td>±2.5820</td><td>t &lt; -2.5820 veya t &gt; 2.5820</td><td>0.0584</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.05</td><td>±1.9629</td><td>t &lt; -1.9629 veya t &gt; 1.9629</td><td>0.0584</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.10</td><td>±1.6468</td><td>t &lt; -1.6468 veya t &gt; 1.6468</td><td>0.0584</td><td>Red</td><td>Red</td><td><b>H<sub>0</sub> Reddedilir</b></td></tr></tbody>
+  </table>
 
-      <p class="subhead">Anlamlılık Düzeyi, Formül ve Hesaplama:</p>
-      <p class="body">
-        Bu test α = 0.01, α = 0.05 ve α = 0.10 anlamlılık düzeylerinde değerlendirilmiş olup ana dağılım grafiği
-        α = 0.05 için çizdirilmiştir. Kullanılan test istatistiği formülü aşağıdadır:
-      </p>
-      <p class="formula">z = (p̂<sub>1</sub> - p̂<sub>2</sub>) / √[p̂<sub>p</sub>(1 - p̂<sub>p</sub>)(1/n<sub>1</sub> + 1/n<sub>2</sub>)], &nbsp;&nbsp; p̂<sub>p</sub> = (x<sub>1</sub> + x<sub>2</sub>) / (n<sub>1</sub> + n<sub>2</sub>)</p>
-      <p class="body">n<sub>1</sub> = 432, x<sub>1</sub> = 215 (p̂<sub>1</sub> = 0.4977); n<sub>2</sub> = 368, x<sub>2</sub> = 199 (p̂<sub>2</sub> = 0.5408); p̂<sub>p</sub> = 0.5175, SE<sub>p</sub> = 0.03545 sonucunda <b>z = -1.2152</b> olarak hesaplanmıştır.</p>
-      <p class="body">
-        Hazır kütüphane doğrulaması (<b>statsmodels...proportions_ztest (pooled)</b>) ile elde edilen değerler
-        z = -1.2152 ve p = 0.2243 şeklindedir
-        (elle hesaplama ile mutlak fark: |Δz| = 0.00e+00).
-        İki örneklemde prop_var=False (varsayılan) birleştirilmiş p̂_p varyansını kullanır ve elle formülle birebir örtüşür.
-      </p>
+  <div class="fig-pair">
+    <figure>
+      <img src="../assets/T4_context.png" alt="T4 veri grafiği">
+      <figcaption>T4 veri ve fark dağılımı</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/T4_dist_005.png" alt="T4 teorik dağılım grafiği">
+      <figcaption>T4 teorik t-dağılımı (α = 0.05)</figcaption>
+    </figure>
+  </div>
 
-      <p class="subhead">Kritik Değerler, Ret Bölgeleri, p-Değeri ve İstatistiksel Karar Tablosu:</p>
-      <table class="classic-table compact">
-        <thead>
-          <tr>
-            <th>α</th>
-            <th>Kritik Değer</th>
-            <th>Ret Bölgesi</th>
-            <th>p-Değeri</th>
-            <th>Kritik Değer Yöntemi</th>
-            <th>p-Değeri Yöntemi</th>
-            <th>Karar</th>
-          </tr>
-        </thead>
-        <tbody><tr><td>0.01</td><td>±2.5758</td><td>z &lt; -2.5758 veya z &gt; 2.5758</td><td>0.2243</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.05</td><td>±1.9600</td><td>z &lt; -1.9600 veya z &gt; 1.9600</td><td>0.2243</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr><tr><td>0.10</td><td>±1.6449</td><td>z &lt; -1.6449 veya z &gt; 1.6449</td><td>0.2243</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H₀ Reddedilemez</b></td></tr></tbody>
-      </table>
+  <p class="subhead">Yorum</p>
+  <p class="body">
+    Defense ortalaması 73.84, Sp. Def ortalaması 71.88; ortalama fark d̄ = 1.965
+    (s<sub>d</sub> = 29.327, %95 GA: [-0.070, 4.000]).
+    t = 1.8952 ve çift yönlü p = 0.0584 olduğundan α = 0.01 ve α = 0.05'te bu
+    yaklaşık 2 puanlık fark istatistiksel olarak anlamlı değil (H<sub>0</sub> reddedilemez). Yalnızca α = 0.10 düzeyinde
+    H<sub>0</sub> reddediliyor. Etki büyüklüğünün küçük olması (Cohen's d = 0.067) pratikte iki
+    savunma ortalamasının birbirine yakın olduğunu gösteriyor.
+  </p>
+  <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): d̄ = 1.517, t = 1.4210, p = 0.1557; alternatif formlar çıkarılınca fark daha da azalıyor (α = 0.01 ve α = 0.05'te karar aynı: H<sub>0</sub> reddedilemez; α = 0.10'da ise karar değişerek H<sub>0</sub> reddedilemez, p = 0.1557 ≥ 0.10).</p>
+</section>
 
-      <div class="fig-pair">
-        <figure>
-          <img src="../assets/T5_context.png" alt="T5 veri grafiği">
-          <figcaption>T5 Veri ve Referans/Grup Karşılaştırması</figcaption>
-        </figure>
-        <figure>
-          <img src="../assets/T5_dist_005.png" alt="T5 teorik dağılım grafiği">
-          <figcaption>T5 Teorik z-Dağılımı (α = 0.05)</figcaption>
-        </figure>
-      </div>
+<!-- T5 -->
+<section class="test-section">
+  <h3>4.5 T5: İki örneklem oran z-testi (Gen 1-3 vs. Gen 4-6 çift tipli oranı)</h3>
 
-      <p class="subhead">Bulguların Yorumlanması:</p>
-      <p class="body">Gen 1–3 Pokémon&#x27;larının %49.77&#x27;i (215/432), Gen 4–6 Pokémon&#x27;larının ise %54.08&#x27;i (199/368) çift tiplidir (fark = -4.31 yüzde puan). Test istatistiği z = -1.2152 ve çift yönlü p = 0.2243 çıkmıştır. p-değeri 0.01, 0.05 ve 0.10 anlamlılık düzeylerinin tamamından büyük olduğu için H₀ reddedilemez. Dolayısıyla oyun serisi ilerledikçe çift tipli Pokémon oranının istatistiksel olarak anlamlı biçimde arttığına dair yeterli kanıt bulunmamaktadır.</p>
-      <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): 182/386 (%47.15) vs 168/335 (%50.15), z = -0.8036, p = 0.4216 → Aynı karar (H₀ reddedilemez).</p>
-    </section>
-    
+  <ul class="tight-list">
+    <li><b>Araştırma sorusu:</b> İlk üç nesil (Gen 1-3) ile son üç nesil (Gen 4-6) arasında çift tipli (Type 2 dolu) Pokémon oranı anlamlı biçimde farklı mıdır?</li>
+    <li><b>Hipotezler:</b> H<sub>0</sub>: p<sub>1</sub> = p<sub>2</sub> &nbsp; ve &nbsp; H<sub>1</sub>: p<sub>1</sub> ≠ p<sub>2</sub></li>
+    <li><b>Test yönü:</b> Çift yönlü</li>
+    <li><b>Test seçimi:</b> İki bağımsız nesil grubunun ikili bir özellik bakımından oranları karşılaştırılıyor. H<sub>0</sub>: p<sub>1</sub> = p<sub>2</sub> altında birleştirilmiş oran (p̂<sub>p</sub>) ile büyük örneklem iki örneklem oran z-testi uygulandı.</li>
+  </ul>
+
+  <p class="subhead">Varsayımlar</p>
+  <ul class="tight-list">
+    <li>İki bağımsız grup ve ikili sonuç (sağlandı): Gen 1-3 (n<sub>1</sub> = 432) ve Gen 4-6 (n<sub>2</sub> = 368) ayrık gruplar; sonuç çift tipli (1) veya tek tipli (0).</li>
+    <li>Beklenen frekanslar ≥ 5 (sağlandı): n<sub>1</sub>·p̂<sub>p</sub> = 223.6, n<sub>1</sub>·(1 - p̂<sub>p</sub>) = 208.4, n<sub>2</sub>·p̂<sub>p</sub> = 190.4 ve n<sub>2</sub>·(1 - p̂<sub>p</sub>) = 177.6; dördü de 10'un çok üzerinde.</li>
+    <li>Gözlem bağımsızlığı (kısmen): Aynı Pokémon'un Mega ve alternatif formları aynı nesilde yer aldığı için 721 benzersiz temel form üzerinde duyarlılık testi de hesaplandı.</li>
+  </ul>
+
+  <p class="subhead">Formül ve hesaplama</p>
+  <p class="formula">z = (p̂<sub>1</sub> - p̂<sub>2</sub>) / √[p̂<sub>p</sub>(1 - p̂<sub>p</sub>)(1/n<sub>1</sub> + 1/n<sub>2</sub>)], &nbsp;&nbsp; p̂<sub>p</sub> = (x<sub>1</sub> + x<sub>2</sub>) / (n<sub>1</sub> + n<sub>2</sub>)</p>
+  <p class="body">
+    n<sub>1</sub> = 432, x<sub>1</sub> = 215 (p̂<sub>1</sub> = 0.4977);
+    n<sub>2</sub> = 368, x<sub>2</sub> = 199 (p̂<sub>2</sub> = 0.5408);
+    p̂<sub>p</sub> = 0.5175 ve SE<sub>p</sub> = 0.03545 değerleriyle
+    <b>z = -1.2152</b> hesaplandı. <i>statsmodels.stats.proportion.proportions_ztest</i> (varsayılan
+    prop_var=False, birleştirilmiş varyans) ile aynı sonuç elde edildi: z = -1.2152,
+    p = 0.2243 (|Δz| = 0.00e+00).
+  </p>
+
+  <p class="subhead">Karar tablosu</p>
+  <table class="classic-table compact">
+    <thead>
+      <tr>
+        <th>α</th><th>Kritik değer</th><th>Ret bölgesi</th><th>p-değeri</th>
+        <th>Kritik değer yöntemi</th><th>p-değeri yöntemi</th><th>Karar</th>
+      </tr>
+    </thead>
+    <tbody><tr><td>0.01</td><td>±2.5758</td><td>z &lt; -2.5758 veya z &gt; 2.5758</td><td>0.2243</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.05</td><td>±1.9600</td><td>z &lt; -1.9600 veya z &gt; 1.9600</td><td>0.2243</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr><tr><td>0.10</td><td>±1.6449</td><td>z &lt; -1.6449 veya z &gt; 1.6449</td><td>0.2243</td><td>Reddedilemez</td><td>Reddedilemez</td><td><b>H<sub>0</sub> Reddedilemez</b></td></tr></tbody>
+  </table>
+
+  <div class="fig-pair">
+    <figure>
+      <img src="../assets/T5_context.png" alt="T5 veri grafiği">
+      <figcaption>T5 veri ve grup karşılaştırması</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/T5_dist_005.png" alt="T5 teorik dağılım grafiği">
+      <figcaption>T5 teorik z-dağılımı (α = 0.05)</figcaption>
+    </figure>
+  </div>
+
+  <p class="subhead">Yorum</p>
+  <p class="body">
+    Gen 1-3 Pokémon'larının %49.77'si (215/432), Gen 4-6'nın ise
+    %54.08'i (199/368) çift tipli; fark -4.31 yüzde puan.
+    z = -1.2152 ve çift yönlü p = 0.2243 değeri üç α düzeyinden de büyük çıktığı
+    için H<sub>0</sub> reddedilemez. Bu veri setinde, nesiller ilerledikçe çift tipli Pokémon oranının anlamlı biçimde
+    arttığına dair yeterli kanıt yok.
+  </p>
+  <p class="body muted-italic">Duyarlılık kontrolü (n = 721 benzersiz temel form): 182/386 (%47.15) vs 168/335 (%50.15), z = -0.8036, p = 0.4216; karar değişmiyor (H<sub>0</sub> reddedilemez).</p>
+</section>
+
 
 <!-- BÖLÜM 5 -->
-<h2 style="page-break-before: always;">5. Karşılaştırmalı Analiz (α = 0.01, 0.05, 0.10) ve Genel Değerlendirme</h2>
+<h2 style="page-break-before: always;">5. Karşılaştırmalı analiz ve genel değerlendirme</h2>
 <p class="body">
-  Uygulanan beş hipotez testinin elle hesaplanan test istatistikleri, hazır kütüphane doğrulama değerleri,
-  mutlak farkları ve üç farklı anlamlılık düzeyindeki istatistiksel kararları aşağıdaki tabloda toplu olarak
-  karşılaştırılmıştır.
+  Beş testin elle hesaplanan istatistikleri, kütüphane doğrulamaları, aradaki mutlak farklar ve
+  α = 0.01, 0.05, 0.10 kararları aşağıdaki tabloda özetlendi.
 </p>
 
 <table class="classic-table compact">
   <thead>
     <tr>
-      <th>ID</th><th>Test</th><th>Yön</th><th>Elle İst.</th><th>Küt. İst.</th><th>|Δ İst.|</th><th>p-Değeri</th>
+      <th>ID</th><th>Test</th><th>Yön</th><th>Elle ist.</th><th>Küt. ist.</th><th>|Δ ist.|</th><th>p-değeri</th>
       <th>α = 0.01</th><th>α = 0.05</th><th>α = 0.10</th>
     </tr>
   </thead>
-  <tbody><tr><td>T1</td><td>Tek Örneklem t-Testi</td><td>Çift Yönlü</td><td>-0.8211</td><td>-0.8211</td><td>0.00e+00</td><td>0.4119</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilemez</td></tr><tr><td>T2</td><td>Tek Örneklem Oran z-Testi</td><td>Tek Yönlü (Sol Kuyruk)</td><td>-1.7678</td><td>-1.7678</td><td>0.00e+00</td><td>0.0385</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilir</td><td>H₀ Reddedilir</td></tr><tr><td>T3</td><td>Bağımsız İki Örneklem t-Testi</td><td>Tek Yönlü (Sağ Kuyruk)</td><td>25.8336</td><td>25.8336</td><td>0.00e+00</td><td>4.68e-47</td><td>H₀ Reddedilir</td><td>H₀ Reddedilir</td><td>H₀ Reddedilir</td></tr><tr><td>T4</td><td>Bağımlı İki Örneklem t-Testi</td><td>Çift Yönlü</td><td>1.8952</td><td>1.8952</td><td>4.44e-16</td><td>0.0584</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilir</td></tr><tr><td>T5</td><td>İki Örneklem Oran z-Testi</td><td>Çift Yönlü</td><td>-1.2152</td><td>-1.2152</td><td>0.00e+00</td><td>0.2243</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilemez</td><td>H₀ Reddedilemez</td></tr></tbody>
+  <tbody><tr><td>T1</td><td>Tek örneklem t-testi</td><td>Çift yönlü</td><td>-0.8211</td><td>-0.8211</td><td>0.00e+00</td><td>0.4119</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilemez</td></tr><tr><td>T2</td><td>Tek örneklem oran z-testi</td><td>Tek yönlü (sol)</td><td>-1.7678</td><td>-1.7678</td><td>0.00e+00</td><td>0.0385</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilir</td><td>H<sub>0</sub> Reddedilir</td></tr><tr><td>T3</td><td>Bağımsız iki örneklem t-testi</td><td>Tek yönlü (sağ)</td><td>25.8336</td><td>25.8336</td><td>0.00e+00</td><td>4.68e-47</td><td>H<sub>0</sub> Reddedilir</td><td>H<sub>0</sub> Reddedilir</td><td>H<sub>0</sub> Reddedilir</td></tr><tr><td>T4</td><td>Bağımlı iki örneklem t-testi</td><td>Çift yönlü</td><td>1.8952</td><td>1.8952</td><td>4.44e-16</td><td>0.0584</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilir</td></tr><tr><td>T5</td><td>İki örneklem oran z-testi</td><td>Çift yönlü</td><td>-1.2152</td><td>-1.2152</td><td>0.00e+00</td><td>0.2243</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilemez</td><td>H<sub>0</sub> Reddedilemez</td></tr></tbody>
 </table>
 
-<p class="subhead">Anlamlılık Düzeyindeki (α) Değişimin Etkisi:</p>
-<ul>
-  <li><b>Genel Eğilim:</b> Anlamlılık düzeyi büyüdükçe (0.01 → 0.05 → 0.10) ret bölgesi genişlemekte, kritik eşikler sıfıra yaklaşmakta ve H<sub>0</sub> hipotezinin reddedilmesi kolaylaşmaktadır. Bunun karşılığında Tip I hata (doğru H<sub>0</sub>'ı yanlışlıkla reddetme) riski artarken Tip II hata olasılığı azalmaktadır.</li>
-  <li><b>T2 (Tek Örneklem Oran z-Testi, p = 0.0385):</b> Sınırda bir p-değeri elde edildiği için α seçimi kararı doğrudan değiştirmektedir. Katı α = 0.01 düzeyinde H<sub>0</sub> reddedilemezken α = 0.05 ve α = 0.10 düzeylerinde H<sub>0</sub> reddedilmektedir.</li>
-  <li><b>T4 (Bağımlı İki Örneklem t-Testi, p = 0.0584):</b> Geleneksel α = 0.05 ve katı α = 0.01 düzeylerinde fiziksel ve özel savunma arasındaki ≈2 puanlık fark istatistiksel olarak anlamlı değildir; yalnızca esnek α = 0.10 düzeyinde H<sub>0</sub> reddedilmektedir. Ayrıca pratik etki büyüklüğünün (Cohen's d = 0.067) oldukça düşük olması, istatistiksel anlamlılık ile pratik önemin ayrı değerlendirilmesi gerektiğini göstermektedir.</li>
-  <li><b>Kararı Değişmeyen Testler (T1, T3, T5):</b> T3 testinde kanıt son derece güçlü olduğu için (p = 4.68e-47) tüm α düzeylerinde H<sub>0</sub> reddedilmiştir. T1 (p = 0.4119) ve T5 (p = 0.2243) testlerinde ise kanıt zayıf olduğundan α değişimi sonucu etkilememiştir.</li>
+<p class="subhead">Anlamlılık düzeyinin (α) etkisi</p>
+<p class="body">
+  α değeri 0.01'den 0.10'a çıktıkça ret bölgesi genişler ve kritik eşik sıfıra yaklaşır. Bu durumda H<sub>0</sub>'ı
+  reddetmek kolaylaşır; yani doğru bir H<sub>0</sub>'ı yanlışlıkla reddetme (Tip I hata) riski artarken Tip II hata
+  olasılığı azalır.
+</p>
+<ul class="tight-list">
+  <li>T2 (p = 0.0385) sınırda kaldığı için α = 0.01'de H<sub>0</sub> reddedilemezken α = 0.05 ve α = 0.10'da reddediliyor.</li>
+  <li>T4 (p = 0.0584) α = 0.01 ve α = 0.05'te reddedilemiyor, yalnızca α = 0.10'da reddediliyor. ≈2 puanlık farkın etki büyüklüğü düşük (Cohen's d = 0.067).</li>
+  <li>T1 (p = 0.4119), T3 (p = 4.68e-47) ve T5 (p = 0.2243) testlerinde karar üç α düzeyinde de değişmedi: T3'te H<sub>0</sub> reddedilirken T1 ve T5'te reddedilemedi.</li>
 </ul>
 
-<p class="subhead">Sınırda Testler (T2 ve T4) İçin Teorik Dağılım Karşılaştırması:</p>
+<p class="subhead">T2 ve T4 için α karşılaştırması</p>
 <div class="fig-tri">
   <figure><img src="../assets/T2_alpha_01.png" alt="T2 alpha 0.01"><figcaption>T2, α = 0.01 (Reddedilemez)</figcaption></figure>
   <figure><img src="../assets/T2_alpha_05.png" alt="T2 alpha 0.05"><figcaption>T2, α = 0.05 (Reddedilir)</figcaption></figure>
@@ -769,25 +791,30 @@
   <figure><img src="../assets/T4_alpha_10.png" alt="T4 alpha 0.10"><figcaption>T4, α = 0.10 (Reddedilir)</figcaption></figure>
 </div>
 
-<p class="subhead">Genel Sonuç:</p>
+<p class="subhead">Genel sonuç</p>
 <p class="body">
-  Elde edilen istatistiksel bulgular, Pokémon tasarımında efsanevi karakterlerin normal karakterlere kıyasla belirgin bir
-  toplam güç üstünlüğüne sahip olduğunu (T3, ortalama fark +220.17 puan), efsanevi Pokémon oranının %95 güven düzeyinde
-  %10'un altında kaldığını (T2, %8.125), ortalama HP değerinin 70 referans değeriyle uyumlu olduğunu (T1), fiziksel ve
-  özel savunma değerlerinin birbirine oldukça yakın olduğunu (T4) ve nesiller ilerledikçe çift tipli Pokémon oranının
-  istatistiksel açıdan anlamlı biçimde değişmediğini (T5) ortaya koymuştur.
+  Özetle: efsanevi Pokémon'lar ortalama toplam güçte normallerin 220.17 puan önünde (T3), %95 güven düzeyinde
+  efsanevi oranı %10'un altında (T2, %8.125), ortalama HP değeri 70 referansıyla uyumlu (T1), Defense ve Sp. Def
+  ortalamaları birbirine yakın (T4) ve Gen 1-3 ile Gen 4-6 arasında çift tiplilik oranında anlamlı bir fark yok (T5).
 </p>
 
 <!-- BÖLÜM 6 -->
-<div class="keep-together">
-  <h2>6. Grup Üyelerinin Projeye Katkıları</h2>
+<div class="keep-together" style="page-break-before: always;">
+  <h2 style="margin-top: 0;">6. Kaynakça</h2>
+  <ol>
+    <li>Yıldız Teknik Üniversitesi, Bilgisayar Mühendisliği Bölümü - <i>BLM2011 İstatistik ve Olasılık Hesapları Ders Notları</i>.</li>
+    <li>Kaggle - Pokémon with stats veri seti: <a href="https://www.kaggle.com/datasets/abcsds/pokemon">https://www.kaggle.com/datasets/abcsds/pokemon</a></li>
+    <li>BUders Boğaziçiliden Özel Ders (Kemal Duran) - Olasılık ve İstatistik / Hipotez Testleri video ders serisi, YouTube: <a href="https://www.youtube.com/@Buders">https://www.youtube.com/@Buders</a></li>
+  </ol>
+
+  <h2>7. Grup üyelerinin katkıları</h2>
   <table class="classic-table left-align compact">
-    <thead><tr><th style="width:28%">Grup Üyesi</th><th style="width:14%">Katkı</th><th>Sorumluluklar</th></tr></thead>
+    <thead><tr><th style="width:28%">Grup üyesi</th><th style="width:14%">Katkı</th><th>Sorumluluklar</th></tr></thead>
     <tbody>
       <tr>
         <td><b>Bilgehan Taşdelen</b> (24011012)</td>
         <td style="text-align:center;">%50</td>
-        <td>Veri seti seçimi ve ön işleme, betimsel istatistikler, T1-T3 hipotez testlerinin elle formül kodlaması, rapor ve video sunumu.</td>
+        <td>Veri seti seçimi ve ön işleme, betimsel istatistikler, T1-T3 testlerinin elle formül kodlaması, rapor ve video sunumu.</td>
       </tr>
       <tr>
         <td><b>Yağmur Cüre</b> (24011026)</td>
@@ -796,11 +823,6 @@
       </tr>
     </tbody>
   </table>
-  <p class="body no-indent" style="font-size: 9pt; margin-top: 6pt;">
-    <b>Kaynak Kod ve Arayüz:</b> Projenin tüm kaynak kodları (<i>app.py</i>, <i>stats_core.py</i>, <i>charts.py</i>,
-    <i>data/Pokemon.csv</i>, <i>requirements.txt</i>, <i>baslat.bat</i>, <i>README.md</i>) teslim arşivinde ve
-    <a href="https://github.com/Bt238/BLM2011_Proje_24011012_24011026">https://github.com/Bt238/BLM2011_Proje_24011012_24011026</a> adresinde yer almaktadır.
-  </p>
 </div>
 
 </body>

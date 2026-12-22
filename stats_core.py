@@ -273,6 +273,119 @@ def _rejection_region_text(stat_symbol: str, tail: str, crit_lo: float | None, c
     return f"{stat_symbol} > {crit_hi:.4f}"
 
 
+def _fmt_p(p_val: float) -> str:
+    """p-değerini okunabilir biçimde formatlar."""
+    return f"{p_val:.4f}" if p_val >= 1e-4 else f"{p_val:.3e}"
+
+
+def _format_alpha_list(alphas: list[float]) -> str:
+    labels = [f"{a:.2f}".replace(".", ",") for a in alphas]
+    if len(labels) == 1:
+        return labels[0]
+    return ", ".join(labels[:-1]) + " ve " + labels[-1]
+
+
+def _skew_label_sentence(skew: float) -> str:
+    if abs(skew) < 0.5:
+        return "yaklaşık simetriktir"
+    return "sağa çarpıktır" if skew > 0 else "sola çarpıktır"
+
+
+def _skew_label(skew: float) -> str:
+    if abs(skew) < 0.5:
+        return "yaklaşık simetrik"
+    return "sağa çarpık" if skew > 0 else "sola çarpık"
+
+
+def _tail_q_word(tail: str) -> str:
+    return {"two-sided": "farklı mıdır", "less": "düşük müdür", "greater": "yüksek midir"}[tail]
+
+
+def _tail_pred_word(tail: str) -> str:
+    return {"two-sided": "farklıdır", "less": "düşüktür", "greater": "yüksektir"}[tail]
+
+
+def _effect_size_label(abs_d: float) -> str:
+    if abs_d < 0.2:
+        return "çok küçük etki"
+    if abs_d < 0.5:
+        return "küçük etki"
+    if abs_d < 0.8:
+        return "orta etki"
+    if abs_d < 1.2:
+        return "büyük etki"
+    return "çok büyük etki"
+
+
+def _alpha_decision_summary(p_val: float, alpha_decisions: list[dict[str, Any]]) -> str:
+    """p-değeri ve α kararlarına göre dinamik özet cümlesi üretir."""
+    rejected = [d["alpha"] for d in alpha_decisions if d["reject_by_p"]]
+    kept = [d["alpha"] for d in alpha_decisions if not d["reject_by_p"]]
+    p_txt = _fmt_p(p_val)
+
+    if not kept:
+        return (
+            f"Hesaplanan p = {p_txt} değeri 0,01, 0,05 ve 0,10 anlamlılık düzeylerinin tamamından "
+            "küçük olduğu için H₀ tüm α düzeylerinde reddedilir."
+        )
+    if not rejected:
+        return (
+            f"Hesaplanan p = {p_txt} değeri 0,01, 0,05 ve 0,10 anlamlılık düzeylerinin tamamından "
+            "büyük veya eşit olduğu için H₀ hiçbir α düzeyinde reddedilemez."
+        )
+
+    kept_lbl = "düzeyinde" if len(kept) == 1 else "düzeylerinde"
+    rej_lbl = "düzeyinde" if len(rejected) == 1 else "düzeylerinde"
+    return (
+        f"Hesaplanan p = {p_txt} değeri sınırda kaldığı için α = {_format_alpha_list(kept)} {kept_lbl} "
+        f"H₀ reddedilemezken, α = {_format_alpha_list(rejected)} {rej_lbl} H₀ reddedilir."
+    )
+
+
+def _build_sensitivity_note(
+    full_p: float,
+    uniq_p: float,
+    stats_prefix: str,
+    extra_note: str = "",
+) -> str:
+    """n = 800 ve n = 721 benzersiz temel form kararlarını tüm α düzeylerinde karşılaştırır."""
+    same_reject = [a for a in ALPHA_LEVELS if full_p < a and uniq_p < a]
+    same_keep = [a for a in ALPHA_LEVELS if full_p >= a and uniq_p >= a]
+    to_reject = [a for a in ALPHA_LEVELS if full_p >= a and uniq_p < a]
+    to_keep = [a for a in ALPHA_LEVELS if full_p < a and uniq_p >= a]
+
+    parts: list[str] = []
+    if len(same_reject) == len(ALPHA_LEVELS):
+        parts.append("tüm α düzeylerinde (0,01, 0,05 ve 0,10) karar aynı (H₀ reddedilir)")
+    elif len(same_keep) == len(ALPHA_LEVELS):
+        parts.append("tüm α düzeylerinde (0,01, 0,05 ve 0,10) karar aynı (H₀ reddedilemez)")
+    else:
+        if same_keep:
+            lbl = "düzeyinde" if len(same_keep) == 1 else "düzeylerinde"
+            parts.append(f"α = {_format_alpha_list(same_keep)} {lbl} karar aynı (H₀ reddedilemez)")
+        if same_reject:
+            lbl = "düzeyinde" if len(same_reject) == 1 else "düzeylerinde"
+            parts.append(f"α = {_format_alpha_list(same_reject)} {lbl} karar aynı (H₀ reddedilir)")
+        if to_reject:
+            lbl = "düzeyinde" if len(to_reject) == 1 else "düzeylerinde"
+            parts.append(
+                f"α = {_format_alpha_list(to_reject)} {lbl} karar değişir "
+                "(n = 800'de H₀ reddedilemezken n = 721'de H₀ reddedilir)"
+            )
+        if to_keep:
+            lbl = "düzeyinde" if len(to_keep) == 1 else "düzeylerinde"
+            parts.append(
+                f"α = {_format_alpha_list(to_keep)} {lbl} karar değişir "
+                "(n = 800'de H₀ reddedilirken n = 721'de H₀ reddedilemez)"
+            )
+
+    summary = "; ".join(parts)
+    if summary and not summary.startswith("α"):
+        summary = summary[0].upper() + summary[1:]
+    suffix = f" ({extra_note})" if extra_note else ""
+    return f"{stats_prefix} → {summary}{suffix}."
+
+
 def _build_alpha_decisions(
     distribution: str,
     tail: str,
@@ -343,11 +456,40 @@ def run_test_1_one_sample_t(
     u_res = stats.ttest_1samp(x_uniq, popmean=mu0, alternative=tail)
 
     tail_map = {
-        "two-sided": ("Çift Yönlü", f"H₀: μ = {mu0:g}", f"H₁: μ ≠ {mu0:g}"),
-        "less": ("Tek Yönlü (Sol Kuyruk)", f"H₀: μ ≥ {mu0:g}", f"H₁: μ < {mu0:g}"),
-        "greater": ("Tek Yönlü (Sağ Kuyruk)", f"H₀: μ ≤ {mu0:g}", f"H₁: μ > {mu0:g}"),
+        "two-sided": ("Çift Yönlü", f"H₀: μ = {mu0:g}", f"H₁: μ ≠ {mu0:g}", "farklı"),
+        "less": ("Tek Yönlü (Sol Kuyruk)", f"H₀: μ ≥ {mu0:g}", f"H₁: μ < {mu0:g}", "düşük"),
+        "greater": ("Tek Yönlü (Sağ Kuyruk)", f"H₀: μ ≤ {mu0:g}", f"H₁: μ > {mu0:g}", "yüksek"),
     }
-    tail_label, h0_txt, h1_txt = tail_map[tail]
+    tail_label, h0_txt, h1_txt, tail_word = tail_map[tail]
+    alpha_decisions = _build_alpha_decisions("t", tail, t_manual, p_manual, df_val)
+    ci95_lo = float(x_bar - stats.t.ppf(0.975, df_val) * se)
+    ci95_hi = float(x_bar + stats.t.ppf(0.975, df_val) * se)
+    skew_txt = _skew_label_sentence(st_desc["skewness"])
+    p_u = float(u_res.pvalue)
+    t_u = float(u_res.statistic)
+
+    is_default_hp = col == "HP" and abs(mu0 - 70.0) < 1e-9 and tail == "two-sided"
+    domain_note = (
+        " (Medyan 65 iken Chansey = 250 ve Blissey = 255 gibi uç değerler ortalamayı 70 civarına çekmektedir.)"
+        if is_default_hp
+        else ""
+    )
+    rejected_cnt = sum(1 for d in alpha_decisions if d["reject_by_p"])
+    if rejected_cnt == len(alpha_decisions):
+        conclusion_txt = (
+            f"Mevcut veri, Pokémon'ların ortalama {col} değerinin {mu0:g} değerinden anlamlı biçimde {tail_word} "
+            f"olduğuna dair güçlü kanıt sunmaktadır.{domain_note}"
+        )
+    elif rejected_cnt == 0:
+        conclusion_txt = (
+            f"Mevcut veri, Pokémon'ların ortalama {col} değerinin {mu0:g} değerinden anlamlı biçimde {tail_word} "
+            f"olduğuna dair yeterli kanıt sunmamaktadır.{domain_note}"
+        )
+    else:
+        conclusion_txt = (
+            f"Bu nedenle ortalama {col} değerinin {mu0:g} değerinden anlamlı biçimde {tail_word} olup olmadığı "
+            f"sonucu seçilen α düzeyine göre değişmektedir.{domain_note}"
+        )
 
     assumptions = [
         {
@@ -367,7 +509,7 @@ def run_test_1_one_sample_t(
             "Varsayım": "Normallik / Merkezi Limit Teoremi",
             "Sonuç": "CLT ile Sağlandı",
             "Açıklama": (
-                f"Ham dağılım sağa çarpıktır (çarpıklık = {st_desc['skewness']:.3f}, "
+                f"Ham dağılım {skew_txt} (çarpıklık = {st_desc['skewness']:.3f}, "
                 f"{st_desc['outlier_count']} aykırı değer, Shapiro-Wilk W = {shapiro_stat:.4f}, p = {shapiro_p:.2e}). "
                 f"Ancak örneklem çok büyük olduğundan (n = {n} ≫ 30) Merkezi Limit Teoremi gereği "
                 "örneklem ortalamasının dağılımı yaklaşık normaldir."
@@ -387,13 +529,13 @@ def run_test_1_one_sample_t(
         distribution="t",
         tail=tail,
         tail_label=tail_label,
-        research_question=f"Pokémon veri setindeki ortalama {col} değeri {mu0:g} değerinden anlamlı biçimde farklı mıdır?",
+        research_question=f"Pokémon veri setindeki ortalama {col} değeri {mu0:g} değerinden anlamlı biçimde {_tail_q_word(tail)}?",
         h0=h0_txt,
         h1=h1_txt,
         formula_latex=r"t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}, \quad df = n - 1",
         justification=(
-            "Tek bir nicel değişkenin ortalaması sabit bir referans değerle (μ₀) karşılaştırılmaktadır. "
-            "Kitle standart sapması (σ) bilinmediğinden z-testi yerine tek örneklem t-testi seçilmiştir."
+            f"Tek bir nicel değişkenin ({col}) ortalaması sabit bir referans değerle (μ₀ = {mu0:g}) "
+            "karşılaştırılmaktadır. Kitle standart sapması (σ) bilinmediğinden z-testi yerine tek örneklem t-testi seçilmiştir."
         ),
         assumptions=assumptions,
         summary_stats={
@@ -408,8 +550,8 @@ def run_test_1_one_sample_t(
             "outlier_count": st_desc["outlier_count"],
             "shapiro_w": float(shapiro_stat),
             "shapiro_p": float(shapiro_p),
-            "ci95_lo": float(x_bar - stats.t.ppf(0.975, df_val) * se),
-            "ci95_hi": float(x_bar + stats.t.ppf(0.975, df_val) * se),
+            "ci95_lo": ci95_lo,
+            "ci95_hi": ci95_hi,
         },
         test_stat_manual=t_manual,
         p_value_manual=p_manual,
@@ -418,30 +560,33 @@ def run_test_1_one_sample_t(
         p_value_lib=p_lib,
         lib_name="scipy.stats.ttest_1samp",
         lib_note="Varsayılan df = n - 1 ve ddof = 1 ile elle formüle birebir eşdeğerdir.",
-        alpha_decisions=_build_alpha_decisions("t", tail, t_manual, p_manual, df_val),
+        alpha_decisions=alpha_decisions,
         general_interpretation=(
             f"Örneklem ortalama {col} değeri x̄ = {x_bar:.3f} (s = {s:.3f}, SE = {se:.4f}) olarak hesaplanmıştır. "
-            f"Referans μ₀ = {mu0:g} değerine olan fark yalnızca {x_bar - mu0:.3f} birimdir (%95 GA: "
-            f"[{x_bar - stats.t.ppf(0.975, df_val) * se:.2f}, {x_bar + stats.t.ppf(0.975, df_val) * se:.2f}]). "
-            f"Dolayısıyla p = {p_manual:.4f} değeri 0,01, 0,05 ve 0,10 düzeylerinin tamamından büyük olduğu için "
-            f"H₀ reddedilemez. Mevcut veri, Pokémon'ların ortalama {col} değerinin {mu0:g}'den anlamlı biçimde "
-            "farklı olduğuna dair yeterli kanıt sunmamaktadır (Chansey=250 ve Blissey=255 gibi uç değerler "
-            "medyan 65 iken ortalamayı 70 civarına çekmektedir)."
+            f"Referans μ₀ = {mu0:g} değerine olan fark {x_bar - mu0:+.3f} birimdir "
+            f"(%95 GA: [{ci95_lo:.2f}, {ci95_hi:.2f}]). "
+            f"{_alpha_decision_summary(p_manual, alpha_decisions)} {conclusion_txt}"
         ),
-        sensitivity_note=(
-            f"Duyarlılık kontrolü (n = 721 benzersiz temel form): x̄ = {x_uniq.mean():.3f}, "
-            f"t = {float(u_res.statistic):.4f}, p = {float(u_res.pvalue):.4f} → Aynı karar (H₀ reddedilemez)."
+        sensitivity_note=_build_sensitivity_note(
+            full_p=p_manual,
+            uniq_p=p_u,
+            stats_prefix=(
+                f"Duyarlılık kontrolü (n = {len(x_uniq)} benzersiz temel form): "
+                f"x̄ = {x_uniq.mean():.3f}, t = {t_u:.4f}, p = {_fmt_p(p_u)}"
+            ),
         ),
     )
     for row in result.alpha_decisions:
         a = row["alpha"]
         if row["reject_by_p"]:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} < {a:.2f} olduğundan H₀ reddedilir."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} < {a:.2f} olduğundan H₀ reddedilir; "
+                f"ortalama {col} değerinin {mu0:g} değerinden anlamlı biçimde {tail_word} olduğuna dair yeterli kanıt vardır."
             )
         else:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} ≥ {a:.2f} olduğundan H₀ reddedilemez."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} ≥ {a:.2f} olduğundan H₀ reddedilemez; "
+                f"bu düzeyde ortalama {col} değerinin {mu0:g} değerinden anlamlı biçimde {tail_word} olduğu söylenemez."
             )
     return result
 
@@ -471,27 +616,44 @@ def run_test_2_one_prop_z(
     x_u = int(df_uniq[col].sum())
     z_u, p_u = proportions_ztest(count=x_u, nobs=n_u, value=p0, alternative=alt_map[tail], prop_var=p0)
 
-    tail_map = {
-        "two-sided": ("Çift Yönlü", f"H₀: p = {p0:.2f}", f"H₁: p ≠ {p0:.2f}"),
-        "less": ("Tek Yönlü (Sol Kuyruk)", f"H₀: p ≥ {p0:.2f}", f"H₁: p < {p0:.2f}"),
-        "greater": ("Tek Yönlü (Sağ Kuyruk)", f"H₀: p ≤ {p0:.2f}", f"H₁: p > {p0:.2f}"),
+    prop_meta = {
+        "Legendary": ("Efsanevi Pokémon", "efsanevi (Legendary)", "efsanevi", "Efsanevi (1)", "Normal (0)"),
+        "Has_Type2": ("Çift Tipli Pokémon", "çift tipli (Type 2 dolu)", "çift tipli", "Çift Tipli (1)", "Tek Tipli (0)"),
     }
-    tail_label, h0_txt, h1_txt = tail_map[tail]
+    disp_title, desc_noun, short_noun, pos_lbl, neg_lbl = prop_meta.get(
+        col, (f"{col}", col, col, f"{col} (1)", "Diğer (0)")
+    )
+
+    tail_map = {
+        "two-sided": ("Çift Yönlü", f"H₀: p = {p0:.2f}", f"H₁: p ≠ {p0:.2f}", "≠", "farklı"),
+        "less": ("Tek Yönlü (Sol Kuyruk)", f"H₀: p ≥ {p0:.2f}", f"H₁: p < {p0:.2f}", "<", "düşük"),
+        "greater": ("Tek Yönlü (Sağ Kuyruk)", f"H₀: p ≤ {p0:.2f}", f"H₁: p > {p0:.2f}", ">", "yüksek"),
+    }
+    tail_label, h0_txt, h1_txt, op_sym, tail_word = tail_map[tail]
+    alpha_decisions = _build_alpha_decisions("z", tail, z_manual, p_manual, None)
+    np0 = n * p0
+    nq0 = n * (1.0 - p0)
+    norm_ok = np0 >= 5 and nq0 >= 5
+    p_u_val = float(p_u)
+    z_u_val = float(z_u)
+
+    norm_note = (
+        f"n·p₀ = {n} × {p0:.2f} = {np0:.1f} ≥ 5 ve n·(1-p₀) = {n} × {1-p0:.2f} = {nq0:.1f} ≥ 5. "
+        + ("(Daha sıkı ≥ 10 kuralı da sağlanır.)" if (np0 >= 10 and nq0 >= 10) else "(≥ 5 koşulu sağlanıyor.)")
+        if norm_ok
+        else f"n·p₀ = {np0:.1f} veya n·(1-p₀) = {nq0:.1f} değeri 5'in altındadır; normal yaklaşım zayıflar."
+    )
 
     assumptions = [
         {
             "Varsayım": "İki sonuçlu (Bernoulli) değişken",
             "Sonuç": "Sağlandı",
-            "Açıklama": "Her Pokémon ya Efsanevi (1) ya da Normal (0) sınıfındadır.",
+            "Açıklama": f"Her Pokémon ya {pos_lbl} ya da {neg_lbl} sınıfındadır.",
         },
         {
             "Varsayım": "Normal yaklaşım koşulu (n·p₀ ≥ 5 ve n·(1-p₀) ≥ 5)",
-            "Sonuç": "Sağlandı",
-            "Açıklama": (
-                f"n·p₀ = {n} × {p0:.2f} = {n*p0:.1f} ≥ 5 ve "
-                f"n·(1-p₀) = {n} × {1-p0:.2f} = {n*(1-p0):.1f} ≥ 5. "
-                "(Daha sıkı ≥ 10 kuralı da fazlasıyla sağlanır.)"
-            ),
+            "Sonuç": "Sağlandı" if norm_ok else "Kısmen (Dikkat)",
+            "Açıklama": norm_note,
         },
         {
             "Varsayım": "Gözlemlerin bağımsızlığı",
@@ -503,21 +665,32 @@ def run_test_2_one_prop_z(
         },
     ]
 
+    extra_sens = (
+        "bazı efsanevilerin birden fazla formu çıkarılınca kanıt güçlenir"
+        if col == "Legendary"
+        else "alternatif formlar çıkarılınca oran yeniden hesaplanmıştır"
+    )
+    mixed_note = (
+        " Bu sonuç, anlamlılık düzeyi (α) seçiminin kararı doğrudan değiştirdiğini ve daha düşük α'da Tip I hata riskinin azaldığını gösterir."
+        if 0 < sum(1 for d in alpha_decisions if d["reject_by_p"]) < len(alpha_decisions)
+        else ""
+    )
+
     result = HypothesisTestResult(
         test_id="T2",
         short_name="Tek Örneklem Oran z-Testi",
-        title=f"Efsanevi Pokémon Oranı < %{p0*100:.0f} Testi",
+        title=f"{disp_title} Oranı {op_sym} %{p0*100:g} Testi",
         distribution="z",
         tail=tail,
         tail_label=tail_label,
-        research_question=f"Veri setindeki efsanevi (Legendary) Pokémon oranı %{p0*100:.0f}'dan anlamlı biçimde düşük müdür?",
+        research_question=f"Veri setindeki {desc_noun} Pokémon oranı %{p0*100:g} değerinden anlamlı biçimde {_tail_q_word(tail)}?",
         h0=h0_txt,
         h1=h1_txt,
         formula_latex=r"z = \frac{\hat{p} - p_0}{\sqrt{\dfrac{p_0 (1 - p_0)}{n}}}",
         justification=(
-            "Tek bir kategorik (ikili) değişkenin kitle oranı belirli bir eşik değerle (p₀ = 0,10) "
-            "karşılaştırılmaktadır ve yönlü iddia ('%10'dan düşük') sınanmaktadır. n·p₀ ve n·(1-p₀) ≥ 5 "
-            "sağlandığından Binom dağılımına normal yaklaşım ile tek örneklem oran z-testi uygulanır."
+            f"Tek bir kategorik (ikili) değişkenin kitle oranı belirli bir eşik değerle (p₀ = {p0:.2f}) "
+            f"karşılaştırılmaktadır ve {tail_label.lower()} hipotez ('%{p0*100:g} değerinden {tail_word}') sınanmaktadır. "
+            "Normal yaklaşım koşulu altında Binom dağılımına normal yaklaşım ile tek örneklem oran z-testi uygulanır."
         ),
         assumptions=assumptions,
         summary_stats={
@@ -526,8 +699,8 @@ def run_test_2_one_prop_z(
             "p_hat": p_hat,
             "p0": p0,
             "se0": se0,
-            "np0": n * p0,
-            "nq0": n * (1.0 - p0),
+            "np0": np0,
+            "nq0": nq0,
             "z_lib_default": float(z_lib_default),
             "p_lib_default": float(p_lib_default),
         },
@@ -542,32 +715,33 @@ def run_test_2_one_prop_z(
             f"paydada p̂(1-p̂)/n alır ve z = {z_lib_default:.4f}, p = {p_lib_default:.4f} verir. "
             f"Ders formülüne uymak için prop_var={p0:.2f} ayarlanarak birebir eşleşme sağlanmıştır."
         ),
-        alpha_decisions=_build_alpha_decisions("z", tail, z_manual, p_manual, None),
+        alpha_decisions=alpha_decisions,
         general_interpretation=(
-            f"800 Pokémon'un {x} tanesi efsanevidir (p̂ = {p_hat:.5f}, yani %{p_hat*100:.2f}). "
-            f"Tek yönlü test sonucunda z = {z_manual:.4f} ve p = {p_manual:.4f} bulunmuştur. "
-            "Bu test, anlamlılık düzeyi (α) seçiminin kararı nasıl doğrudan değiştirdiğini gösteren "
-            "çok öğretici bir örnektir: %95 güven düzeyinde (α = 0,05) ve α = 0,10'da efsanevi oranının "
-            "%10'dan düşük olduğu sonucuna ulaşılırken, daha katı olan α = 0,01 düzeyinde Tip I hata "
-            "riskinden kaçınıldığı için H₀ reddedilemez."
+            f"{n} Pokémon'un {x} tanesi {short_noun} sınıfındadır (p̂ = {p_hat:.5f}, yani %{p_hat*100:.3f}). "
+            f"{tail_label} test sonucunda z = {z_manual:.4f} ve p = {_fmt_p(p_manual)} bulunmuştur. "
+            f"{_alpha_decision_summary(p_manual, alpha_decisions)}{mixed_note}"
         ),
-        sensitivity_note=(
-            f"Duyarlılık kontrolü (n = 721 benzersiz temel form): {x_u}/{n_u} = %{x_u/n_u*100:.2f}, "
-            f"z = {float(z_u):.4f}, p = {float(p_u):.4f} → Tüm α düzeylerinde daha güçlü kanıtla H₀ reddedilir "
-            "(çünkü bazı efsanevilerin birden fazla formu vardır: Deoxys, Kyurem, Mewtwo vb.)."
+        sensitivity_note=_build_sensitivity_note(
+            full_p=p_manual,
+            uniq_p=p_u_val,
+            stats_prefix=(
+                f"Duyarlılık kontrolü (n = {n_u} benzersiz temel form): "
+                f"{x_u}/{n_u} = %{x_u/n_u*100:.2f}, z = {z_u_val:.4f}, p = {_fmt_p(p_u_val)}"
+            ),
+            extra_note=extra_sens,
         ),
     )
     for row in result.alpha_decisions:
         a = row["alpha"]
         if row["reject_by_p"]:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} < {a:.2f} olduğu için H₀ reddedilir; "
-                f"efsanevi oranının %{p0*100:.0f}'dan düşük olduğuna dair yeterli kanıt vardır."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} < {a:.2f} olduğu için H₀ reddedilir; "
+                f"{short_noun} oranının %{p0*100:g} değerinden anlamlı biçimde {tail_word} olduğuna dair yeterli kanıt vardır."
             )
         else:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} ≥ {a:.2f} olduğu için H₀ reddedilemez; "
-                f"bu katılık düzeyinde oranın %{p0*100:.0f}'dan düşük olduğu kanıtlanamamıştır."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} ≥ {a:.2f} olduğu için H₀ reddedilemez; "
+                f"bu katılık düzeyinde {short_noun} oranının %{p0*100:g} değerinden {tail_word} olduğu kanıtlanamamıştır."
             )
     return result
 
@@ -622,7 +796,8 @@ def run_test_3_indep_two_sample_t(
     lib_res = stats.ttest_ind(x1, x2, equal_var=not welch, alternative=tail)
     t_lib, p_lib = float(lib_res.statistic), float(lib_res.pvalue)
 
-    # Karşılaştırma için Student (pooled) sonucunu da tut
+    # Karşılaştırma için alternatif (Student / Welch) sonucunu da tut
+    alt_res = stats.ttest_ind(x1, x2, equal_var=welch, alternative=tail)
     student_res = stats.ttest_ind(x1, x2, equal_var=True, alternative=tail)
 
     # Etki büyüklüğü (Cohen's d — pooled sd ile)
@@ -636,11 +811,43 @@ def run_test_3_indep_two_sample_t(
     u_res = stats.ttest_ind(u1, u2, equal_var=not welch, alternative=tail)
 
     tail_map = {
-        "two-sided": ("Çift Yönlü", "H₀: μ₁ = μ₂", "H₁: μ₁ ≠ μ₂"),
-        "less": ("Tek Yönlü (Sol Kuyruk)", "H₀: μ₁ ≥ μ₂", "H₁: μ₁ < μ₂"),
-        "greater": ("Tek Yönlü (Sağ Kuyruk)", "H₀: μ₁ ≤ μ₂", "H₁: μ₁ > μ₂"),
+        "two-sided": ("Çift Yönlü", "H₀: μ₁ = μ₂", "H₁: μ₁ ≠ μ₂", "farklı"),
+        "less": ("Tek Yönlü (Sol Kuyruk)", "H₀: μ₁ ≥ μ₂", "H₁: μ₁ < μ₂", "düşük"),
+        "greater": ("Tek Yönlü (Sağ Kuyruk)", "H₀: μ₁ ≤ μ₂", "H₁: μ₁ > μ₂", "yüksek"),
     }
-    tail_label, h0_txt, h1_txt = tail_map[tail]
+    tail_label, h0_txt, h1_txt, tail_word = tail_map[tail]
+    alpha_decisions = _build_alpha_decisions("t", tail, t_manual, p_manual, df_val)
+    method_tag = "Welch" if welch else "Student"
+    lev_p_val = float(lev_p)
+    p_u_val = float(u_res.pvalue)
+    t_u_val = float(u_res.statistic)
+
+    if lev_p_val < 0.05:
+        lev_status = "Sağlanmadı → Welch Seçildi" if welch else "Sağlanmadı (Student seçili)"
+        lev_action = (
+            "Varyanslar anlamlı biçimde farklı olduğundan Welch t-testi (equal_var=False) tercih edilmiştir."
+            if welch
+            else "Varyanslar anlamlı biçimde farklı çıkmıştır; Welch (equal_var=False) seçeneği daha uygundur."
+        )
+        just_var_note = (
+            f"Levene testi varyansların eşit olmadığını gösterdiği için (p = {_fmt_p(lev_p_val)}, varyans oranı ≈ {var_ratio:.2f}) "
+            + (
+                "serbestlik derecesi Welch-Satterthwaite formülüyle düzeltilen Welch bağımsız iki örneklem t-testi uygulanmıştır."
+                if welch
+                else "eşit varyanslı Student t-testi yerine Welch seçeneğinin dikkate alınması önerilir."
+            )
+        )
+    else:
+        lev_status = "Sağlandı"
+        lev_action = (
+            "Varyans homojenliği sağlansa da Welch t-testi (equal_var=False) sağlam bir alternatif olarak kullanılmıştır."
+            if welch
+            else "Varyans homojenliği sağlandığından Student t-testi (equal_var=True) uygundur."
+        )
+        just_var_note = (
+            f"Levene testi varyansların eşit olduğunu desteklemektedir (p = {_fmt_p(lev_p_val)}, varyans oranı ≈ {var_ratio:.2f}); "
+            f"bu hesaplamada {method_tag} bağımsız iki örneklem t-testi uygulanmıştır."
+        )
 
     assumptions = [
         {
@@ -650,39 +857,52 @@ def run_test_3_indep_two_sample_t(
         },
         {
             "Varsayım": "Normallik / Merkezi Limit Teoremi",
-            "Sonuç": "CLT ile Sağlandı",
+            "Sonuç": "CLT ile Sağlandı" if (n1 >= 30 and n2 >= 30) else "Kısmen (Küçük Grup)",
             "Açıklama": (
-                f"Her iki grubun örneklem büyüklüğü 30'un üzerindedir (n₁ = {n1} ≥ 30, n₂ = {n2} ≥ 30). "
+                f"Her iki grubun örneklem büyüklüğü 30'un üzerindedir (n₁ = {n1}, n₂ = {n2}). "
                 "CLT gereği her iki örneklem ortalaması yaklaşık normal dağılır."
+                if (n1 >= 30 and n2 >= 30)
+                else f"Gruplardan en az biri 30'un altındadır (n₁ = {n1}, n₂ = {n2}); normallik varsayımı dikkatle incelenmelidir."
             ),
         },
         {
             "Varsayım": "Varyans homojenliği (Levene testi)",
-            "Sonuç": "Sağlanmadı → Welch Seçildi" if lev_p < 0.05 else "Sağlandı",
+            "Sonuç": lev_status,
             "Açıklama": (
                 f"s₁² = {v1:.2f} (s₁ = {s1:.2f}), s₂² = {v2:.2f} (s₂ = {s2:.2f}), varyans oranı = {var_ratio:.2f}. "
-                f"Levene F = {float(lev_stat):.4f}, p = {float(lev_p):.4e}. "
-                "Varyanslar anlamlı biçimde farklı olduğundan Welch t-testi (equal_var=False) tercih edilmiştir."
+                f"Levene F = {float(lev_stat):.4f}, p = {lev_p_val:.4e}. {lev_action}"
             ),
         },
     ]
 
+    if welch:
+        lib_note = "scipy.stats.ttest_ind(..., equal_var=False) (Welch) ile doğrulanmıştır."
+    else:
+        lib_note = "scipy.stats.ttest_ind(..., equal_var=True) (Student) ile doğrulanmıştır."
+
+    diff = m1 - m2
+    is_default_leg = group_col == "Legendary" and value_col == "Total" and tail == "greater"
+    domain_note = (
+        " Oyun tasarımına paralel olarak efsanevi Pokémon'lar istatistiksel açıdan açıkça daha yüksek toplam güce sahiptir."
+        if is_default_leg
+        else ""
+    )
+    alt_name = "Student" if welch else "Welch"
+
     result = HypothesisTestResult(
         test_id="T3",
         short_name="Bağımsız İki Örneklem t-Testi",
-        title=f"{g1_label} vs. {g2_label} Pokémon Ortalama {value_col} (Welch)",
+        title=f"{g1_label} vs. {g2_label} Pokémon Ortalama {value_col} ({method_tag})",
         distribution="t",
         tail=tail,
         tail_label=tail_label,
-        research_question=f"{g1_label} Pokémon'ların ortalama {value_col} değeri {g2_label} Pokémon'lardan anlamlı biçimde yüksek midir?",
+        research_question=f"{g1_label} Pokémon'ların ortalama {value_col} değeri {g2_label} Pokémon'lardan anlamlı biçimde {_tail_q_word(tail)}?",
         h0=h0_txt,
         h1=h1_txt,
         formula_latex=formula,
         justification=(
-            "Ayrık iki bağımsız grubun nicel ortalamaları karşılaştırılmaktadır ve kitle varyansları "
-            "bilinmemektedir. Levene testi varyansların eşit olmadığını gösterdiği için (p < 0,001, "
-            f"varyans oranı ≈ {var_ratio:.2f}) serbestlik derecesi Welch-Satterthwaite formülüyle "
-            "düzeltilen Welch bağımsız iki örneklem t-testi uygulanmıştır."
+            "Ayrık iki bağımsız grubun nicel ortalamaları karşılaştırılmaktadır ve kitle varyansları bilinmemektedir. "
+            + just_var_note
         ),
         assumptions=assumptions,
         summary_stats={
@@ -690,7 +910,7 @@ def run_test_3_indep_two_sample_t(
             "n2": n2,
             "m1": m1,
             "m2": m2,
-            "diff": m1 - m2,
+            "diff": diff,
             "v1": v1,
             "v2": v2,
             "s1": s1,
@@ -698,7 +918,7 @@ def run_test_3_indep_two_sample_t(
             "se": se,
             "df": df_val,
             "levene_f": float(lev_stat),
-            "levene_p": float(lev_p),
+            "levene_p": lev_p_val,
             "var_ratio": var_ratio,
             "cohens_d": cohens_d,
             "student_t": float(student_res.statistic),
@@ -711,27 +931,36 @@ def run_test_3_indep_two_sample_t(
         p_value_lib=p_lib,
         lib_name="scipy.stats.ttest_ind (equal_var=False)" if welch else "scipy.stats.ttest_ind (equal_var=True)",
         lib_note=lib_note,
-        alpha_decisions=_build_alpha_decisions("t", tail, t_manual, p_manual, df_val),
+        alpha_decisions=alpha_decisions,
         general_interpretation=(
             f"{g1_label} grubun ortalama {value_col} değeri x̄₁ = {m1:.2f} (s₁ = {s1:.2f}), "
-            f"{g2_label} grubun ortalaması x̄₂ = {m2:.2f} (s₂ = {s2:.2f}) olup fark +{m1 - m2:.2f} puandır "
-            f"(Cohen's d = {cohens_d:.2f}, çok büyük etki). Test istatistiği t = {t_manual:.4f} (df = {df_val:.2f}) "
-            f"ve p = {p_manual:.3e} çıktığı için tüm anlamlılık düzeylerinde (0,01, 0,05, 0,10) H₀ çok güçlü "
-            "biçimde reddedilir. Oyun tasarımına paralel olarak efsanevi Pokémon'lar istatistiksel açıdan "
-            "açıkça daha yüksek toplam güce sahiptir. (Not: Karşılaştırma için Student t = "
-            f"{float(student_res.statistic):.4f}, p = {float(student_res.pvalue):.3e} de aynı sonucu verir.)"
+            f"{g2_label} grubun ortalaması x̄₂ = {m2:.2f} (s₂ = {s2:.2f}) olup fark {diff:+.2f} puandır "
+            f"(Cohen's d = {cohens_d:.2f}, {_effect_size_label(abs(cohens_d))}). "
+            f"Test istatistiği t = {t_manual:.4f} (df = {df_val:.2f}) ve p = {_fmt_p(p_manual)} bulunmuştur. "
+            f"{_alpha_decision_summary(p_manual, alpha_decisions)}{domain_note} "
+            f"(Karşılaştırma için {alt_name} t = {float(alt_res.statistic):.4f}, p = {_fmt_p(float(alt_res.pvalue))}.)"
         ),
-        sensitivity_note=(
-            f"Duyarlılık kontrolü (n = 721 benzersiz temel form, {len(u1)} vs {len(u2)}): "
-            f"x̄₁ = {u1.mean():.2f}, x̄₂ = {u2.mean():.2f}, t = {float(u_res.statistic):.4f}, "
-            f"p = {float(u_res.pvalue):.3e} → Karar değişmez (tüm α'larda H₀ reddedilir)."
+        sensitivity_note=_build_sensitivity_note(
+            full_p=p_manual,
+            uniq_p=p_u_val,
+            stats_prefix=(
+                f"Duyarlılık kontrolü (n = {len(u1) + len(u2)} benzersiz temel form, {len(u1)} vs {len(u2)}): "
+                f"x̄₁ = {u1.mean():.2f}, x̄₂ = {u2.mean():.2f}, t = {t_u_val:.4f}, p = {_fmt_p(p_u_val)}"
+            ),
         ),
     )
     for row in result.alpha_decisions:
         a = row["alpha"]
-        result.interpretation_by_alpha[a] = (
-            f"α = {a:.2f} düzeyinde p = {p_manual:.2e} ≪ {a:.2f} olduğundan H₀ güçlü biçimde reddedilir."
-        )
+        if row["reject_by_p"]:
+            result.interpretation_by_alpha[a] = (
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} < {a:.2f} olduğundan H₀ reddedilir; "
+                f"{g1_label} grubun ortalama {value_col} değeri {g2_label} gruptan anlamlı biçimde {_tail_pred_word(tail)}."
+            )
+        else:
+            result.interpretation_by_alpha[a] = (
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} ≥ {a:.2f} olduğundan H₀ reddedilemez; "
+                f"{g1_label} grubun ortalama {value_col} değerinin {g2_label} gruptan anlamlı biçimde {tail_word} olduğuna yeterli kanıt yoktur."
+            )
     return result
 
 
@@ -764,11 +993,28 @@ def run_test_4_paired_t(
     u_res = stats.ttest_rel(df_u[col1].to_numpy(dtype=float), df_u[col2].to_numpy(dtype=float), alternative=tail)
 
     tail_map = {
-        "two-sided": ("Çift Yönlü", "H₀: μ_d = 0", "H₁: μ_d ≠ 0"),
-        "less": ("Tek Yönlü (Sol Kuyruk)", "H₀: μ_d ≥ 0", "H₁: μ_d < 0"),
-        "greater": ("Tek Yönlü (Sağ Kuyruk)", "H₀: μ_d ≤ 0", "H₁: μ_d > 0"),
+        "two-sided": ("Çift Yönlü", "H₀: μ_d = 0", "H₁: μ_d ≠ 0", "farklı"),
+        "less": ("Tek Yönlü (Sol Kuyruk)", "H₀: μ_d ≥ 0", "H₁: μ_d < 0", "düşük"),
+        "greater": ("Tek Yönlü (Sağ Kuyruk)", "H₀: μ_d ≤ 0", "H₁: μ_d > 0", "yüksek"),
     }
-    tail_label, h0_txt, h1_txt = tail_map[tail]
+    tail_label, h0_txt, h1_txt, tail_word = tail_map[tail]
+    alpha_decisions = _build_alpha_decisions("t", tail, t_manual, p_manual, df_val)
+    ci95_lo = float(d_bar - stats.t.ppf(0.975, df_val) * se_d)
+    ci95_hi = float(d_bar + stats.t.ppf(0.975, df_val) * se_d)
+    cohens_d = d_bar / s_d
+    corr_strength = "güçlü" if abs(corr_r) >= 0.5 else ("orta" if abs(corr_r) >= 0.2 else "zayıf")
+    corr_dir = "pozitif" if corr_r >= 0 else "negatif"
+    d_skew_txt = _skew_label(d_desc["skewness"])
+    p_u_val = float(u_res.pvalue)
+    t_u_val = float(u_res.statistic)
+
+    c1_lbl = f"fiziksel savunma ({col1})" if col1 == "Defense" else (f"özel savunma ({col1})" if col1 == "Sp. Def" else col1)
+    c2_lbl = f"fiziksel savunma ({col2})" if col2 == "Defense" else (f"özel savunma ({col2})" if col2 == "Sp. Def" else col2)
+    rq_txt = (
+        f"Aynı Pokémon'un {c1_lbl} ile {c2_lbl} değerleri arasında anlamlı bir ortalama fark var mıdır?"
+        if tail == "two-sided"
+        else f"Aynı Pokémon'un {c1_lbl} değeri {c2_lbl} değerinden anlamlı biçimde {_tail_q_word(tail)}?"
+    )
 
     assumptions = [
         {
@@ -776,14 +1022,14 @@ def run_test_4_paired_t(
             "Sonuç": "Sağlandı",
             "Açıklama": (
                 f"Her Pokémon için hem {col1} hem {col2} aynı birey üzerinde, aynı puan ölçeğinde "
-                f"ölçülmüştür (r = {corr_r:.3f}, güçlü pozitif korelasyon → bağımlılığı doğrular)."
+                f"ölçülmüştür (r = {corr_r:.3f}, {corr_strength} {corr_dir} korelasyon)."
             ),
         },
         {
             "Varsayım": "Farkların (d = X₁ - X₂) normalliği / CLT",
             "Sonuç": "CLT ile Sağlandı",
             "Açıklama": (
-                f"Fark serisinin çarpıklığı = {d_desc['skewness']:.3f} (hafif sağa çarpık), "
+                f"Fark serisinin çarpıklığı = {d_desc['skewness']:.3f} ({d_skew_txt}), "
                 f"Shapiro-Wilk W = {shapiro_w:.4f}, p = {shapiro_p:.2e}. Ancak n = {n} ≫ 30 "
                 "olduğundan CLT gereği ortalama fark d̄'nin dağılımı yaklaşık normaldir."
             ),
@@ -802,15 +1048,15 @@ def run_test_4_paired_t(
         distribution="t",
         tail=tail,
         tail_label=tail_label,
-        research_question=f"Aynı Pokémon'un fiziksel savunma ({col1}) ile özel savunma ({col2}) değerleri arasında anlamlı bir ortalama fark var mıdır?",
+        research_question=rq_txt,
         h0=h0_txt,
         h1=h1_txt,
         formula_latex=r"d_i = x_{1i} - x_{2i}, \quad t = \frac{\bar{d} - 0}{s_d / \sqrt{n}}, \quad df = n - 1",
         justification=(
-            f"Karşılaştırılan {col1} ve {col2} değerleri aynı 800 Pokémon üzerinden alındığı için "
-            "iki örneklem birbirine bağımlıdır (aralarında r = "
-            f"{corr_r:.3f} korelasyon vardır). Bağımsız t-testi bu korelasyonu yok sayıp hatalı standart hata "
-            "üreteceğinden bağımlı (eşleştirilmiş) iki örneklem t-testi seçilmiştir."
+            f"Karşılaştırılan {col1} ve {col2} değerleri aynı {n} Pokémon üzerinden alındığı için "
+            f"iki örneklem birbirine bağımlıdır (aralarında r = {corr_r:.3f} korelasyon vardır). "
+            "Bağımsız t-testi bu korelasyonu yok sayıp hatalı standart hata üreteceğinden "
+            "bağımlı (eşleştirilmiş) iki örneklem t-testi seçilmiştir."
         ),
         assumptions=assumptions,
         summary_stats={
@@ -827,8 +1073,8 @@ def run_test_4_paired_t(
             "d_outliers": d_desc["outlier_count"],
             "shapiro_w": float(shapiro_w),
             "shapiro_p": float(shapiro_p),
-            "ci95_lo": float(d_bar - stats.t.ppf(0.975, df_val) * se_d),
-            "ci95_hi": float(d_bar + stats.t.ppf(0.975, df_val) * se_d),
+            "ci95_lo": ci95_lo,
+            "ci95_hi": ci95_hi,
         },
         test_stat_manual=t_manual,
         p_value_manual=p_manual,
@@ -836,35 +1082,39 @@ def run_test_4_paired_t(
         test_stat_lib=t_lib,
         p_value_lib=p_lib,
         lib_name="scipy.stats.ttest_rel",
-        lib_note="d = Defense - Sp. Def üzerinde tek örneklem t-testiyle matematiksel olarak özdeştir.",
-        alpha_decisions=_build_alpha_decisions("t", tail, t_manual, p_manual, df_val),
+        lib_note=f"d = {col1} - {col2} üzerinde tek örneklem t-testiyle matematiksel olarak özdeştir.",
+        alpha_decisions=alpha_decisions,
         general_interpretation=(
             f"Ortalama {col1} = {np.mean(x1):.2f} ve ortalama {col2} = {np.mean(x2):.2f} olup "
-            f"ortalama fark d̄ = {d_bar:.3f} (s_d = {s_d:.3f}) olarak bulunmuştur "
-            f"(%95 GA: [{d_bar - stats.t.ppf(0.975, df_val) * se_d:.3f}, {d_bar + stats.t.ppf(0.975, df_val) * se_d:.3f}]). "
-            f"Test istatistiği t = {t_manual:.4f} ve çift yönlü p = {p_manual:.4f} değeridir. "
-            "Klasik α = 0,05 ve sıkı α = 0,01 düzeylerinde bu ≈2 puanlık fark rastgele şanstan ayrılamadığı "
-            "için H₀ reddedilemez; ancak daha esnek α = 0,10 düzeyinde H₀ reddedilerek fiziksel savunmanın "
-            "özel savunmadan marjinal biçimde yüksek olduğu yorumu yapılabilir. (Etki pratikte oldukça küçüktür: "
-            f"Cohen's d = {d_bar / s_d:.3f}.)"
+            f"ortalama fark d̄ = {d_bar:+.3f} (s_d = {s_d:.3f}) olarak bulunmuştur "
+            f"(%95 GA: [{ci95_lo:.3f}, {ci95_hi:.3f}]). "
+            f"Test istatistiği t = {t_manual:.4f} ve {tail_label.lower()} p = {_fmt_p(p_manual)} değeridir. "
+            f"{_alpha_decision_summary(p_manual, alpha_decisions)} "
+            f"(Etki büyüklüğü: Cohen's d = {cohens_d:.3f}, {_effect_size_label(abs(cohens_d))}.)"
         ),
-        sensitivity_note=(
-            f"Duyarlılık kontrolü (n = 721 benzersiz temel form): d̄ = {(df_u[col1]-df_u[col2]).mean():.3f}, "
-            f"t = {float(u_res.statistic):.4f}, p = {float(u_res.pvalue):.4f} → Mega/alternatif formlar çıkarılınca "
-            "fark biraz daha küçülür."
+        sensitivity_note=_build_sensitivity_note(
+            full_p=p_manual,
+            uniq_p=p_u_val,
+            stats_prefix=(
+                f"Duyarlılık kontrolü (n = {len(df_u)} benzersiz temel form): "
+                f"d̄ = {(df_u[col1] - df_u[col2]).mean():.3f}, t = {t_u_val:.4f}, p = {_fmt_p(p_u_val)}"
+            ),
+            extra_note="alternatif formlar çıkarılınca fark yeniden hesaplanmıştır"
+            if not (col1 == "Defense" and col2 == "Sp. Def")
+            else "alternatif formlar çıkarılınca fark daha da küçülür",
         ),
     )
     for row in result.alpha_decisions:
         a = row["alpha"]
         if row["reject_by_p"]:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} < {a:.2f} olduğundan H₀ reddedilir; "
-                "fiziksel ve özel savunma arasında marjinal düzeyde fark tespit edilir."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} < {a:.2f} olduğundan H₀ reddedilir; "
+                f"{col1} ve {col2} ortalamaları arasındaki fark ({tail_word}) istatistiksel olarak anlamlıdır."
             )
         else:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} ≥ {a:.2f} olduğundan H₀ reddedilemez; "
-                "fark istatistiksel olarak anlamlı değildir."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} ≥ {a:.2f} olduğundan H₀ reddedilemez; "
+                f"{col1} ve {col2} ortalamaları arasındaki fark istatistiksel olarak anlamlı değildir."
             )
     return result
 
@@ -901,29 +1151,48 @@ def run_test_5_two_prop_z(
     u2 = df_u.loc[df_u[group_col] == g2_val, target_col]
     z_u, p_u = proportions_ztest([int(u1.sum()), int(u2.sum())], [len(u1), len(u2)], value=0.0, alternative=alt_map[tail])
 
-    tail_map = {
-        "two-sided": ("Çift Yönlü", "H₀: p₁ = p₂", "H₁: p₁ ≠ p₂"),
-        "less": ("Tek Yönlü (Sol Kuyruk)", "H₀: p₁ ≥ p₂", "H₁: p₁ < p₂"),
-        "greater": ("Tek Yönlü (Sağ Kuyruk)", "H₀: p₁ ≤ p₂", "H₁: p₁ > p₂"),
+    target_meta = {
+        "Has_Type2": ("Çift Tipli Pokémon Oranı", "çift tipli (Type 2 dolu)", "çift tipli", "Çift Tipli", "Tek Tipli"),
+        "Legendary": ("Efsanevi Pokémon Oranı", "efsanevi (Legendary)", "efsanevi", "Efsanevi", "Normal"),
     }
-    tail_label, h0_txt, h1_txt = tail_map[tail]
+    t_title, t_desc, t_short, t_pos, t_neg = target_meta.get(
+        target_col, (f"{target_col} Oranı", target_col, target_col, f"{target_col} (1)", "Diğer (0)")
+    )
+
+    tail_map = {
+        "two-sided": ("Çift Yönlü", "H₀: p₁ = p₂", "H₁: p₁ ≠ p₂", "farklı"),
+        "less": ("Tek Yönlü (Sol Kuyruk)", "H₀: p₁ ≥ p₂", "H₁: p₁ < p₂", "düşük"),
+        "greater": ("Tek Yönlü (Sağ Kuyruk)", "H₀: p₁ ≤ p₂", "H₁: p₁ > p₂", "yüksek"),
+    }
+    tail_label, h0_txt, h1_txt, tail_word = tail_map[tail]
+    alpha_decisions = _build_alpha_decisions("z", tail, z_manual, p_manual, None)
+    min_exp = min(n1 * p_pool, n1 * (1 - p_pool), n2 * p_pool, n2 * (1 - p_pool))
+    exp_ok = min_exp >= 5
+    p_u_val = float(p_u)
+    z_u_val = float(z_u)
+
+    grp_prefix = (
+        f"İlk üç nesil ({g1_val}) ile son üç nesil ({g2_val})"
+        if group_col == "Gen_Group"
+        else f"{g1_val} ile {g2_val}"
+    )
 
     assumptions = [
         {
             "Varsayım": "İki bağımsız grup ve ikili sonuç",
             "Sonuç": "Sağlandı",
             "Açıklama": (
-                f"{g1_val} (n₁ = {n1}) ve {g2_val} (n₂ = {n2}) ayrık nesil gruplarıdır; "
-                "sonuç 'Çift Tipli' (1) / 'Tek Tipli' (0) şeklindedir."
+                f"{g1_val} (n₁ = {n1}) ve {g2_val} (n₂ = {n2}) ayrık gruplardır; "
+                f"sonuç '{t_pos}' (1) / '{t_neg}' (0) şeklindedir."
             ),
         },
         {
             "Varsayım": "Birleştirilmiş normal yaklaşım (beklenen frekanslar ≥ 5)",
-            "Sonuç": "Sağlandı",
+            "Sonuç": "Sağlandı" if exp_ok else "Kısmen (Dikkat)",
             "Açıklama": (
                 f"n₁·p̂_p = {n1*p_pool:.1f}, n₁·(1-p̂_p) = {n1*(1-p_pool):.1f}, "
-                f"n₂·p̂_p = {n2*p_pool:.1f}, n₂·(1-p̂_p) = {n2*(1-p_pool):.1f} — "
-                "dördü de 5'ten (hatta 10'dan) çok büyüktür."
+                f"n₂·p̂_p = {n2*p_pool:.1f}, n₂·(1-p̂_p) = {n2*(1-p_pool):.1f}."
+                + (" Dördü de 5'ten büyüktür." if exp_ok else " En az biri 5'in altındadır; normal yaklaşım zayıflar.")
             ),
         },
         {
@@ -933,19 +1202,33 @@ def run_test_5_two_prop_z(
         },
     ]
 
+    rejected_cnt = sum(1 for d in alpha_decisions if d["reject_by_p"])
+    if rejected_cnt == len(alpha_decisions):
+        conclusion_txt = (
+            f"Dolayısıyla {g1_val} grubunun {t_short} oranı {g2_val} grubundan anlamlı biçimde {_tail_pred_word(tail)}."
+        )
+    elif rejected_cnt == 0:
+        conclusion_txt = (
+            f"Dolayısıyla {g1_val} ile {g2_val} grupları arasında {t_short} oranının {tail_word} olduğuna dair yeterli kanıt bulunmamaktadır."
+        )
+    else:
+        conclusion_txt = (
+            f"Dolayısıyla {t_short} oranının {tail_word} olduğu sonucu seçilen α düzeyine göre değişmektedir."
+        )
+
     result = HypothesisTestResult(
         test_id="T5",
         short_name="İki Örneklem Oran z-Testi",
-        title=f"{g1_val} vs. {g2_val} Çift Tipli Pokémon Oranı",
+        title=f"{g1_val} vs. {g2_val} {t_title}",
         distribution="z",
         tail=tail,
         tail_label=tail_label,
-        research_question=f"İlk üç nesil ({g1_val}) ile son üç nesil ({g2_val}) arasında çift tipli (Type 2 dolu) Pokémon oranı anlamlı biçimde farklı mıdır?",
+        research_question=f"{grp_prefix} arasında {t_desc} Pokémon oranı anlamlı biçimde {_tail_q_word(tail)}?",
         h0=h0_txt,
         h1=h1_txt,
         formula_latex=r"z = \frac{\hat{p}_1 - \hat{p}_2}{\sqrt{\hat{p}_p(1-\hat{p}_p)\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}}, \quad \hat{p}_p = \frac{x_1+x_2}{n_1+n_2}",
         justification=(
-            "Birbirinden bağımsız iki nesil grubunun ikili bir özellik ('çift tipli olma') bakımından "
+            f"Birbirinden bağımsız iki grubun ikili bir özellik ('{t_short} olma') bakımından "
             "oranları karşılaştırılmaktadır. H₀: p₁ = p₂ altında ortak birleştirilmiş oran (p̂_p) "
             "kullanılarak büyük örneklem normal yaklaşımıyla iki örneklem oran z-testi uygulanır."
         ),
@@ -968,31 +1251,35 @@ def run_test_5_two_prop_z(
         p_value_lib=p_lib,
         lib_name="statsmodels...proportions_ztest (pooled)",
         lib_note="İki örneklemde prop_var=False (varsayılan) birleştirilmiş p̂_p varyansını kullanır ve elle formülle birebir örtüşür.",
-        alpha_decisions=_build_alpha_decisions("z", tail, z_manual, p_manual, None),
+        alpha_decisions=alpha_decisions,
         general_interpretation=(
-            f"{g1_val} Pokémon'larının %{p1_hat*100:.2f}'i ({x1}/{n1}), "
-            f"{g2_val} Pokémon'larının ise %{p2_hat*100:.2f}'i ({x2}/{n2}) çift tiplidir "
-            f"(fark = {(p1_hat - p2_hat)*100:.2f} yüzde puan). "
-            f"Test istatistiği z = {z_manual:.4f} ve çift yönlü p = {p_manual:.4f} çıkmıştır. "
-            "p-değeri 0,01, 0,05 ve 0,10 anlamlılık düzeylerinin tamamından büyük olduğu için "
-            "H₀ reddedilemez. Dolayısıyla oyun serisi ilerledikçe çift tipli Pokémon oranının "
-            "istatistiksel olarak anlamlı biçimde arttığına dair yeterli kanıt bulunmamaktadır."
+            f"{g1_val} Pokémon'larında {t_short} oranı %{p1_hat*100:.2f} ({x1}/{n1}), "
+            f"{g2_val} Pokémon'larında ise %{p2_hat*100:.2f} ({x2}/{n2}) "
+            f"(fark = {(p1_hat - p2_hat)*100:+.2f} yüzde puan). "
+            f"Test istatistiği z = {z_manual:.4f} ve {tail_label.lower()} p = {_fmt_p(p_manual)} çıkmıştır. "
+            f"{_alpha_decision_summary(p_manual, alpha_decisions)} {conclusion_txt}"
         ),
-        sensitivity_note=(
-            f"Duyarlılık kontrolü (n = 721 benzersiz temel form): "
-            f"{int(u1.sum())}/{len(u1)} (%{u1.mean()*100:.2f}) vs {int(u2.sum())}/{len(u2)} (%{u2.mean()*100:.2f}), "
-            f"z = {float(z_u):.4f}, p = {float(p_u):.4f} → Aynı karar (H₀ reddedilemez)."
+        sensitivity_note=_build_sensitivity_note(
+            full_p=p_manual,
+            uniq_p=p_u_val,
+            stats_prefix=(
+                f"Duyarlılık kontrolü (n = {len(u1) + len(u2)} benzersiz temel form): "
+                f"{int(u1.sum())}/{len(u1)} (%{u1.mean()*100:.2f}) vs {int(u2.sum())}/{len(u2)} (%{u2.mean()*100:.2f}), "
+                f"z = {z_u_val:.4f}, p = {_fmt_p(p_u_val)}"
+            ),
         ),
     )
     for row in result.alpha_decisions:
         a = row["alpha"]
         if row["reject_by_p"]:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} < {a:.2f} olduğundan H₀ reddedilir."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} < {a:.2f} olduğundan H₀ reddedilir; "
+                f"{g1_val} ve {g2_val} {t_short} oranları arasındaki fark ({tail_word}) anlamlıdır."
             )
         else:
             result.interpretation_by_alpha[a] = (
-                f"α = {a:.2f} düzeyinde p = {p_manual:.4f} ≥ {a:.2f} olduğundan H₀ reddedilemez."
+                f"α = {a:.2f} düzeyinde p = {_fmt_p(p_manual)} ≥ {a:.2f} olduğundan H₀ reddedilemez; "
+                f"{g1_val} ve {g2_val} {t_short} oranları arasında bu düzeyde anlamlı fark yoktur."
             )
     return result
 

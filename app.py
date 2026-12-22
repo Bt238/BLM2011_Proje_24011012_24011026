@@ -869,16 +869,34 @@ with tab5:
         c_tail = tail_opts[cc2.selectbox("Yön:", list(tail_opts.keys()), index=0)]
         custom_res = run_test_5_two_prop_z(df, target_col=c_target, tail=c_tail)
 
+    c_row = next(r for r in custom_res.alpha_decisions if abs(r["alpha"] - alpha) < 1e-9)
+    c_sym = "t" if custom_res.distribution == "t" else "z"
+    c_p_str = (
+        f"{custom_res.p_value_manual:.4f}"
+        if custom_res.p_value_manual >= 1e-4
+        else f"{custom_res.p_value_manual:.3e}"
+    )
+    c_dec_cls = "decision-reject" if c_row["reject_by_p"] else "decision-keep"
+
     f_c = plot_theoretical_distribution(custom_res, alpha=alpha, dark=True)
     st.pyplot(f_c)
     plt.close(f_c)
+
     st.markdown(
-        f'<div class="step-box"><b>Elle:</b> <code>{custom_res.test_stat_manual:.4f}</code> &nbsp;|&nbsp; '
-        f'<b>Kütüphane:</b> <code>{custom_res.test_stat_lib:.4f}</code> &nbsp;|&nbsp; '
-        f'<b>p-değeri:</b> <code>{custom_res.p_value_manual:.4e}</code></div>',
+        f'<div class="step-box"><b>{custom_res.title}</b> &nbsp;|&nbsp; '
+        f'<code>{custom_res.h0}</code> &nbsp;|&nbsp; <code>{custom_res.h1}</code> ({custom_res.tail_label})<br>'
+        f'<b>{c_sym} (Elle):</b> <code>{custom_res.test_stat_manual:.4f}</code> &nbsp;|&nbsp; '
+        f'<b>{c_sym} (Kütüphane):</b> <code>{custom_res.test_stat_lib:.4f}</code> &nbsp;|&nbsp; '
+        f'<b>|Δ {c_sym}|:</b> <code>{abs(custom_res.test_stat_manual - custom_res.test_stat_lib):.2e}</code> &nbsp;|&nbsp; '
+        f'<b>p-değeri:</b> <code>{c_p_str}</code></div>'
+        f'<div class="{c_dec_cls}">Karar (α = {alpha:.2f}): {c_row["decision"]}<br>'
+        f'<span style="font-size:0.84rem; font-weight:500;">'
+        f'Kritik Değer: {c_row["crit_text"]} &nbsp;|&nbsp; Ret Bölgesi: {c_row["region_text"]}<br>'
+        f'{custom_res.interpretation_by_alpha[alpha]}</span></div>',
         unsafe_allow_html=True,
     )
     st.info(custom_res.general_interpretation)
+    st.success(custom_res.sensitivity_note)
 
 # --- TAB 6: Proje Ekibi & Mini Savaş Arenası --------------------------------
 with tab6:
